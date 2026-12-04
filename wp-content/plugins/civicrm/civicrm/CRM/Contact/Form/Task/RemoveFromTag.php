@@ -21,6 +21,11 @@
 class CRM_Contact_Form_Task_RemoveFromTag extends CRM_Contact_Form_Task {
 
   /**
+   * @var bool
+   */
+  protected $isEditTask = TRUE;
+
+  /**
    * Build the form object.
    */
   public function buildQuickForm() {
