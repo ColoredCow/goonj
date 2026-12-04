@@ -20,7 +20,7 @@ CiviCRM publishes every security release here:
 Each release post lists the advisories it fixes. We read that list, check which advisories
 affect our version, and take only those fixes.
 
-Four releases have been backported so far:
+Five releases have been backported so far:
 
 | Security release | Published | Advisories taken |
 |---|---|---|
@@ -28,6 +28,7 @@ Four releases have been backported so far:
 | [CiviCRM Security Release (6.17.2, 6.16.5, 6.10-ESR)](https://civicrm.org/blog/dev-team/civicrm-security-release-6172-6165-610-esr) | 2026-08-05 | CIVI-SA-2026-35, 36, 37 (3) |
 | [CiviCRM Security Release (6.19.3, 6.16-ESR)](https://civicrm.org/blog/dev-team/civicrm-security-release-6193-616-esr) | 2026-10-28 | CIVI-SA-2026-38 … 52 (15) |
 | [CiviCRM Security Release (6.20.1, 6.16-ESR)](https://civicrm.org/blog/dev-team/civicrm-security-release-6201-616-esr) | 2026-11-18 | CIVI-SA-2026-53 … 81 (29) |
+| [CiviCRM Security Release (6.21.0, 6.20.4, 6.16-ESR)](https://civicrm.org/blog/dev-team/civicrm-security-release-6210-6204-616-esr) | 2026-12-02 | CIVI-SA-2026-82 … 99 (13 of 18) |
 
 CIVI-SA-2026-18 … 37 were applied in [ColoredCow/goonj PR #1762](https://github.com/ColoredCow/goonj/pull/1762).
 Tracking issue: [ColoredCow/goonj-crm#369](https://github.com/ColoredCow/goonj-crm/issues/369).
@@ -40,9 +41,14 @@ CIVI-SA-2026-53 … 81 were taken from the public commits between the 6.20.0 and
 (again no advisory links a patch).
 Tracking issue: [ColoredCow/goonj-crm#404](https://github.com/ColoredCow/goonj-crm/issues/404).
 
+CIVI-SA-2026-82 … 99 were taken commit by commit from the public commits between the 6.20.3 and
+6.20.4 tags. 6.21.0 carries the same fixes but is a feature release, so 6.20.4 is the clean source.
+Five of the 18 do not apply to us and were not taken (see that section).
+Tracking issue: [ColoredCow/goonj-crm#410](https://github.com/ColoredCow/goonj-crm/issues/410).
+
 ---
 
-## Status: all 64 advisories closed
+## Status: 77 advisories closed, 5 not applicable
 
 ### From the 6.15.3 release (17 June 2026)
 
@@ -181,11 +187,60 @@ example the `urban_ops_and_accounts_chapter_team` role) failed the check during 
 Registration, which left the coordinator blank and skipped the institution's phone and email.
 The call is now `Organization::update(FALSE)`, like the office assignment just above it.
 
+### From the 6.21.0 / 6.20.4 / 6.16-ESR release (2 December 2026)
+
+| Advisory | Issue | Severity |
+|---|---|---|
+| CIVI-SA-2026-82 | CiviContribute - Incomplete Fixes for Contribution Invoices and Afform File Uploads | Moderately Critical |
+| CIVI-SA-2026-83 | Legacy Custom Searches - ACLs in ContribSYBNT *(not taken: extension not installed)* | Less Critical |
+| CIVI-SA-2026-84 | Standalone - Login form leaked email addresses *(not taken: Standalone only)* | Moderately Critical |
+| CIVI-SA-2026-85 | Search - SQLI in amount ranges, mailing job status and contribution filters | Moderately Critical |
+| CIVI-SA-2026-86 | PCP - Access Bypass in Editing PCP Page | Moderately Critical |
+| CIVI-SA-2026-87 | FormBuilder - Access Bypass in Viewing Submissions | Moderately Critical |
+| CIVI-SA-2026-88 | Search Tasks - Access Bypass in Contact Search Tasks | Moderately Critical |
+| **CIVI-SA-2026-89** | **Search Kit - Access Bypass in SearchDisplay.run** | **Critical** |
+| CIVI-SA-2026-90 | Legacy Custom Searches - SQLI in Multiple Searches *(not taken: extension not installed)* | Moderately Critical |
+| CIVI-SA-2026-91 | Files, Dedupe Rules - Access Bypass in File and Dedupe Rule Deletion | Moderately Critical |
+| **CIVI-SA-2026-92** | **Form Builder - Access Bypass on FBAC Forms via Prefill** | **Critical** |
+| **CIVI-SA-2026-93** | **SMS - Local File Inclusion** | **Highly Critical** |
+| CIVI-SA-2026-94 | Financial Batch - Access Bypass in Financial Batch Export | Moderately Critical |
+| CIVI-SA-2026-95 | Workflow Messages - Access Bypass in Additional Entities | Moderately Critical |
+| CIVI-SA-2026-96 | CiviMember - Access Bypass in Delete Action *(not taken: CiviMember is off, no memberships)* | Moderately Critical |
+| CIVI-SA-2026-97 | CiviContribute - Access Bypass in Edit Payment Form | Moderately Critical |
+| CIVI-SA-2026-98 | IFrame - Session Fixation in IFrame Subsession *(not taken: extension not installed)* | Moderately Critical |
+| CIVI-SA-2026-99 | Settings - Access Bypass via Extra Path Segment | Moderately Critical |
+
+18 security commits were applied for the 13 advisories (39 core files). 16 applied as published.
+In two, a hunk was placed by hand only because the surrounding 6.13.3 lines differ: the
+`$isEditTask` property in `AddToTag.php` / `RemoveFromTag.php` (CIVI-SA-2026-88) and the new
+submission listener in `AfformAccessSubscriber.php` (CIVI-SA-2026-87). Every changed file carries
+exactly upstream's added and removed lines. Nothing was adapted or left out.
+
+Not taken: the commits for CIVI-SA-2026-83, 84, 90, 96 and 98, the two test-only commits, the
+non-security commits (class scanner fix, removal of unused CKEditor4 files, a `getDefaultStatusID`
+port from 6.21) and the version and release-note files.
+
+**If any of these is switched on later, the matching fix must be backported first** (or CiviCRM
+upgraded): CiviMember (96), the Legacy Custom Searches extension (83, 90), the IFrame extension (98).
+
+No Goonj code needed changing. Behaviour changes staff may notice (all intended by the fixes):
+
+- `civicrm/payment/edit` now needs "edit contributions" as well. The `urbanops` role has "access
+  CiviContribute" without it, so it no longer opens the payment edit screen (CIVI-SA-2026-97).
+- Deleting a duplicate-matching rule now needs "administer dedupe rules". `urbanops`, `ho_account`
+  and `urban-s2s` can still open the rules page and merge duplicates, but not delete a rule
+  (CIVI-SA-2026-91).
+- The message template "Preview" uses CiviCRM's example data, whose record ids (contribution 50,
+  participant 60, event 19) are real Goonj records. Users who cannot see contributions or events,
+  such as `communications_team`, now get an error when previewing contribution or event receipts
+  instead of seeing those records (CIVI-SA-2026-95). Admins and roles with CiviContribute access
+  preview as before.
+
 ---
 
 ## When these backports become redundant
 
-**All of them go away the moment CiviCRM is upgraded to 6.20.1 or later (or 6.16.9 ESR)**,
+**All of them go away the moment CiviCRM is upgraded to 6.20.4 / 6.21.0 or later (or 6.16.11 ESR)**,
 because every one of these fixes is already in that release. Nothing here needs to be carried
 forward past that upgrade.
 
@@ -196,7 +251,7 @@ But there is a catch that must not be forgotten:
 
 So at the next upgrade (planned for **November 2026**):
 
-1. Confirm the target version is **6.20.1 or higher** — anything lower reopens some of these advisories.
+1. Confirm the target version is **6.20.4 / 6.21.0 or higher** — anything lower reopens some of these advisories.
 2. Do **not** re-apply anything. The upgrade already contains all of it.
 3. Add a line at the top of the advisory tables below recording that they are now superseded —
    which version we upgraded to and on what date. **Do not delete the tables.** They are the
@@ -205,7 +260,7 @@ So at the next upgrade (planned for **November 2026**):
 4. Remove the manual `vendor/phlib` and autoloader entries noted at the end of this file — the
    upgrade brings its own copies, so ours are no longer needed.
 
-If for any reason the upgrade lands on a version **below 6.20.1**, the backports have to be
+If for any reason the upgrade lands on a version **below 6.20.4**, the backports have to be
 re-applied. In that case, re-read the release posts linked above.
 
 ---
@@ -221,6 +276,10 @@ code looks deployed but these protections are not active.
 The same applies to CIVI-SA-2026-53 … 81: CIVI-SA-2026-79 adds its contact checks in the service
 container (`Civi/Core/Container.php`) and CIVI-SA-2026-58 adds a new hook on the Form Builder
 search parameter sets. Both need `cv flush` on web and worker, and a `civicrm-coworker` restart.
+
+The same again for CIVI-SA-2026-82 … 99: CIVI-SA-2026-97 changes the permission of a menu route
+(`civicrm/payment/edit`) and CIVI-SA-2026-87 registers a new listener for Form Builder submissions.
+Neither is active until `cv flush` has run on web and worker.
 
 ---
 
