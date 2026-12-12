@@ -204,6 +204,15 @@ class MaterialContributionService extends AutoSubscriber {
     ? date("F j, Y", strtotime($contributionDate))
     : $activityDate;
 
+    // Old Goonj office address for material received before the office moved.
+    $oldOfficeAddress = OfficeAddressHistory::oldAddressFor(
+      $activity['Material_Contribution.Goonj_Office'] ?? NULL,
+      !empty($contributionDate) ? $contributionDate : $activity['activity_date_time']
+    );
+    if ($oldOfficeAddress !== NULL) {
+      $locationAreaOfCamp = htmlspecialchars($oldOfficeAddress);
+    }
+
     // Old or new registered office address, by the activity's created date.
     $office = RegisteredOfficeAddress::forReceipt($activity['created_date'] ?? NULL, '011-26972351/41401216');
 
