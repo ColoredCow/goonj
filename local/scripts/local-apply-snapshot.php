@@ -36,6 +36,14 @@ foreach ($snapshot['records'] as $record) {
         ->execute();
       break;
 
+    case 'SiteEmailAddress':
+      civicrm_api4('SiteEmailAddress', 'save', ['records' => [$values], 'match' => ['email'], 'checkPermissions' => FALSE]);
+      // Production's default replaces CiviCRM's out-of-the-box one.
+      if (!empty($values['is_default'])) {
+        \Civi\Api4\SiteEmailAddress::delete(FALSE)->addWhere('email', '=', 'info@EXAMPLE.ORG')->execute();
+      }
+      break;
+
     default:
       civicrm_api4($record['entity'], 'save', [
         'records' => [$values],

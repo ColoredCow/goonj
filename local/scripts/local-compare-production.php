@@ -73,6 +73,17 @@ foreach ($snapshot['records'] as $record) {
       $label = "option {$v['option_group_id.name']}: {$v['name']}";
       break;
 
+    case 'SiteEmailAddress':
+      $ok = \Civi\Api4\SiteEmailAddress::get(FALSE)->addWhere('email', '=', $v['email'])->addWhere('is_default', '=', $v['is_default'])->execute()->count();
+      $label = "From address {$v['email']}";
+      break;
+
+    case 'SiteToken':
+      $local = \Civi\Api4\SiteToken::get(FALSE)->addSelect('body_html', 'body_text')->addWhere('name', '=', $v['name'])->execute()->first();
+      $ok = $local && goonj_snapshot_mask($local['body_html']) === $v['body_html'] && $local['body_text'] === $v['body_text'];
+      $label = "site token {$v['name']}";
+      break;
+
     default:
       $ok = civicrm_api4($record['entity'], 'get', ['where' => [['name', '=', $v['name']]], 'checkPermissions' => FALSE])->count();
       $label = "{$record['entity']} {$v['name']}";
@@ -81,10 +92,10 @@ foreach ($snapshot['records'] as $record) {
     $missing[] = $label;
   }
 }
-echo ($missing ? 'FAIL' : 'ok') . '    Receipt templates, financial types, payment and PDF options, organisation (' . count($snapshot['records']) . ')' . ($missing ? ': differ: ' . implode('; ', $missing) : '') . "\n";
+echo ($missing ? 'FAIL' : 'ok') . '    Receipt templates, site token, From addresses, financial types, payment and PDF options, organisation (' . count($snapshot['records']) . ')' . ($missing ? ': differ: ' . implode('; ', $missing) : '') . "\n";
 
 // Counts. What the local copy covers must be all there; the rest is listed as a gap.
-$covered = ['CustomGroup', 'CustomField', 'EckEntityType', 'ContactType', 'FinancialType', 'PaymentProcessor', 'LocationType'];
+$covered = ['CustomGroup', 'CustomField', 'EckEntityType', 'ContactType', 'FinancialType', 'PaymentProcessor', 'LocationType', 'SiteEmailAddress', 'SiteToken'];
 $gaps = [];
 foreach ($snapshot['counts'] ?? [] as $entity => $production) {
   try {

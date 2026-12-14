@@ -1262,6 +1262,59 @@
       }
     },
     {
+      "entity": "SiteEmailAddress",
+      "match": [
+        "email"
+      ],
+      "values": {
+        "display_name": "Goonj",
+        "email": "mail@goonj.org",
+        "description": "<p>Default domain email address and from name.</p>",
+        "is_default": true,
+        "is_active": true
+      }
+    },
+    {
+      "entity": "SiteEmailAddress",
+      "match": [
+        "email"
+      ],
+      "values": {
+        "display_name": "Goonj",
+        "email": "accounts@goonj.org",
+        "description": null,
+        "is_default": false,
+        "is_active": true
+      }
+    },
+    {
+      "entity": "SiteEmailAddress",
+      "match": [
+        "email"
+      ],
+      "values": {
+        "display_name": "Sanjha",
+        "email": "sanjha@goonj.org",
+        "description": "",
+        "is_default": false,
+        "is_active": true
+      }
+    },
+    {
+      "entity": "SiteToken",
+      "match": [
+        "name"
+      ],
+      "values": {
+        "name": "message_header",
+        "label": "Message Header",
+        "body_html": "<div><!-- This content comes from the site message header token--></div>",
+        "body_text": "Sample Header for TEXT formatted content.",
+        "is_active": true,
+        "is_reserved": true
+      }
+    },
+    {
       "entity": "MessageTemplate",
       "match": [
         "workflow_name",
@@ -1443,6 +1496,17 @@
     "CustomField": 834,
     "EckEntityType": 10,
     "ContactType": 7,
-    "StateProvince": 4082
+    "StateProvince": 4082,
+    "SiteEmailAddress": 3,
+    "SiteToken": 1,
+    "CiviRulesRuleAction": 15,
+    "CiviRulesRuleCondition": 27,
+    "DedupeRuleGroup": 14,
+    "DedupeRule": 30,
+    "ContactLayout": 4,
+    "ReportInstance": 30,
+    "ParticipantStatusType": 16,
+    "PaymentProcessorType": 9,
+    "Campaign": 91
   }
 }

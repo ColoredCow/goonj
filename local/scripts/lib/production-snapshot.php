@@ -40,7 +40,7 @@ function goonj_snapshot_mask($value) {
  * Option groups whose values the snapshot carries.
  */
 function goonj_snapshot_option_groups(): array {
-  return ['payment_instrument', 'pdf_format', 'from_email_address'];
+  return ['payment_instrument', 'pdf_format'];
 }
 
 /**
@@ -51,7 +51,9 @@ function goonj_snapshot_counted_entities(): array {
     'FinancialType', 'PaymentProcessor', 'ContributionPage', 'PriceSet', 'MessageTemplate', 'SavedSearch',
     'SearchDisplay', 'Afform', 'Navigation', 'Group', 'ACL', 'ACLEntityRole', 'LocationType', 'RelationshipType',
     'OptionGroup', 'OptionValue', 'Job', 'Dashboard', 'UFGroup', 'UFField', 'Tag', 'WordReplacement',
-    'ActionSchedule', 'CiviRulesRule', 'CustomGroup', 'CustomField', 'EckEntityType', 'ContactType', 'StateProvince',
+    'ActionSchedule', 'CiviRulesRule', 'CiviRulesRuleAction', 'CiviRulesRuleCondition', 'CustomGroup', 'CustomField',
+    'EckEntityType', 'ContactType', 'StateProvince', 'SiteEmailAddress', 'SiteToken', 'DedupeRuleGroup', 'DedupeRule',
+    'ContactLayout', 'ReportInstance', 'ParticipantStatusType', 'PaymentProcessorType', 'Campaign',
   ];
 }
 
@@ -96,6 +98,18 @@ function goonj_production_snapshot(): array {
     $option['option_group_id.name'] = $option['option_group_id:name'];
     unset($option['option_group_id:name'], $option['id']);
     $records[] = ['entity' => 'OptionValue', 'match' => ['option_group_id', 'name'], 'values' => $option];
+  }
+
+  // The "From" addresses: their own table since CiviCRM 6.
+  foreach (\Civi\Api4\SiteEmailAddress::get(FALSE)->addSelect('display_name', 'email', 'description', 'is_default', 'is_active')->addOrderBy('id')->execute() as $address) {
+    unset($address['id']);
+    $records[] = ['entity' => 'SiteEmailAddress', 'match' => ['email'], 'values' => $address];
+  }
+
+  // Site tokens, such as the message header every receipt template prints.
+  foreach (\Civi\Api4\SiteToken::get(FALSE)->addSelect('name', 'label', 'body_html', 'body_text', 'is_active', 'is_reserved')->execute() as $token) {
+    unset($token['id']);
+    $records[] = ['entity' => 'SiteToken', 'match' => ['name'], 'values' => array_map('goonj_snapshot_mask', $token)];
   }
 
   // The receipt templates: every contribution workflow template, default and reserved copy.
