@@ -4,13 +4,19 @@
  *
  * Use it to bring changes Goonj made directly on production back into code:
  *   cv scr wp-content/civi-extensions/goonjcustom/cli/export-configuration.php [OUTPUT_DIR]
- * It only reads the database. It writes files to OUTPUT_DIR (default: this
- * extension's managed/ folder); copy them into a branch and open a pull request.
+ * It only reads the database. It writes to OUTPUT_DIR (default: the repo); copy what
+ * it wrote into a branch and open a pull request. Two kinds of output:
  *
- * What it covers: ECK entity types, every custom group with its fields and option
- * lists, and the sub-types those groups hang off (contact types, activity and event
- * types, ECK sub-types). Everything else (saved searches, forms, menus, message
- * templates) is not in code yet.
+ * 1. goonjcustom/managed/: ECK entity types, every custom group with its fields and
+ *    option lists, and the sub-types those groups hang off. Applied on every site
+ *    and every deploy, as managed entities.
+ * 2. local/production-snapshot.json: site settings (without secrets, server paths or
+ *    URLs), the receipt message templates, financial types, payment methods, PDF
+ *    formats, "from" email addresses and the organisation's name and address.
+ *    Applied only on local copies (local/README.md), never on staging or production.
+ *
+ * Everything else (saved searches, forms, menus, other message templates, ACLs)
+ * is not in code yet.
  */
 
 use Civi\Api4\ContactType;
@@ -18,7 +24,8 @@ use Civi\Api4\CustomGroup;
 use Civi\Api4\EckEntityType;
 use Civi\Api4\OptionValue;
 
-$out = rtrim($argv[1] ?? (dirname(__DIR__) . '/managed'), '/');
+$root = rtrim($argv[1] ?? dirname(__DIR__, 4), '/');
+$out = "$root/wp-content/civi-extensions/goonjcustom/managed";
 
 $files = [];
 $seen = [];
@@ -149,3 +156,12 @@ foreach ($files as $file => $records) {
   $count += count($records);
 }
 echo count($files) . " files, $count records written to $out\n";
+
+// 4. The snapshot for local copies.
+require_once __DIR__ . '/lib/production-snapshot.php';
+$snapshot = goonj_production_snapshot();
+if (!is_dir("$root/local")) {
+  mkdir("$root/local", 0755, TRUE);
+}
+file_put_contents("$root/local/production-snapshot.json", json_encode($snapshot, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
+echo count($snapshot['settings']) . ' settings and ' . count($snapshot['records']) . " records written to $root/local/production-snapshot.json\n";

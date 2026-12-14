@@ -33,6 +33,7 @@ It checks:
 - every outside service points at a stand-in;
 - Goonj's own PHP code has no syntax errors;
 - CiviCRM's status check shows no errors;
+- the copy matches production where it is meant to, and lists what it doesn't have yet (*Production's snapshot*, below);
 - what reached the stand-ins.
 
 It exits 1 if anything fails.
@@ -87,11 +88,24 @@ The deploy workflows run `cv flush`, which applies these files.
 cv scr wp-content/civi-extensions/goonjcustom/cli/export-configuration.php /tmp/goonj-config
 ```
 
-Then copy `/tmp/goonj-config/*` over `goonjcustom/managed/` in a branch and open a pull request. The diff shows what changed.
+It writes the same paths as the repo: `wp-content/civi-extensions/goonjcustom/managed/` and `local/production-snapshot.json`. Copy them over the repo's in a branch and open a pull request. The diff shows what changed.
 
 The invoice counter (`invoice_sequence`) is deliberately not in code: it is a live counter, and syncing it would reset production's invoice numbers. The test-data script seeds a local one.
 
 Two of production's text fields are 10,000 characters long: `Individual_fields.Website` and `Institution_Goonj_Activities_Outcome.Remarks`. On a fresh utf8mb4 database they don't fit in their table's row, so `goonjcustom/cli/local-missing-columns.php` adds them as TEXT, on a local copy only.
+
+## Production's snapshot
+
+Some of Goonj's configuration can't be kept as managed entities: the site settings (currency, country, date formats, invoice settings, which fields screens show) and records CiviCRM ships and Goonj then edited (the receipt message templates, financial types, payment methods, PDF formats, "from" addresses, the organisation's name and address).
+
+`local/production-snapshot.json` holds production's copy of these. `local/setup.sh` applies it on a local copy only; staging and production never read it. It leaves out secrets, server paths and URLs, and a few run-time values. PAN numbers in templates are masked as `XXXXX0000X`, since this repo is public.
+
+The snapshot also records how many of each kind of configuration production has. `bin/local-check` compares the copy with it:
+
+- **ok / FAIL:** settings, the records above, and the configuration kept in code must match production;
+- **gap:** what the copy doesn't have yet, by count (*Not here yet*).
+
+The export script above refreshes it. A stale snapshot shows as FAIL lines once production changes.
 
 ## Not here yet
 

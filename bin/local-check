@@ -3,7 +3,9 @@
 #  1. Every outside service points at a stand-in, so nothing real goes out.
 #  2. Goonj's own code has no PHP syntax errors.
 #  3. CiviCRM's own status check has no errors (one known item is reported, not failed: see local/README.md).
-#  4. What reached the stand-ins: calls in local/stubs/calls.log, email in Mailpit.
+#  4. The copy matches production where it is meant to (local/production-snapshot.json),
+#     and lists what it doesn't have yet.
+#  5. What reached the stand-ins: calls in local/stubs/calls.log, email in Mailpit.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 run() { docker compose -f local/docker-compose.yml exec -T -u www-data -e HOME=/tmp web "$@"; }
@@ -53,7 +55,12 @@ for c in json.load(sys.stdin):
 if not bad: print("  ok    no other errors")
 sys.exit(bad)' || fail=1
 
-echo "4. What reached the stand-ins"
+echo "4. Compared with production (local/production-snapshot.json)"
+cmp=$(run cv scr wp-content/civi-extensions/goonjcustom/cli/local-compare-production.php 2>&1 | grep -E "^(ok|FAIL|gap|Snapshot) ")
+echo "$cmp" | sed 's/^/  /'
+echo "$cmp" | grep -q "^FAIL" && fail=1
+
+echo "5. What reached the stand-ins"
 echo "  stand-in calls: $(cat local/stubs/calls.log 2>/dev/null | wc -l | tr -d ' ') (local/stubs/calls.log)"
 echo "  caught email:   $(curl -s localhost:8025/api/v1/messages | python3 -c 'import sys,json;print(json.load(sys.stdin)["total"])') (http://localhost:8025)"
 

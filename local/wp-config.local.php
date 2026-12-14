@@ -44,6 +44,8 @@ $GLOBALS['wp_filter']['wp_mail_from'][10][] = ['function' => fn() => 'local@goon
 define('WP_HTTP_BLOCK_EXTERNAL', TRUE);
 define('WP_ACCESSIBLE_HOSTS', 'stubs,mail');
 define('AUTOMATIC_UPDATER_DISABLED', TRUE);
+// CiviCRM's extensions feed (civicrm.org) is off: only a real FALSE turns it off.
+$GLOBALS['civicrm_setting']['domain']['ext_repo_url'] = FALSE;
 // Sentry is left unset on purpose: nothing reaches production's Sentry.
 
 if (!defined('ABSPATH')) {

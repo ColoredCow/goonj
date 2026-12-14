@@ -13,7 +13,6 @@ run cv api4 Setting.set '{"values":{"mailing_backend":{"outBound_option":"0","sm
 run cv api4 PaymentProcessor.create '{"values":{"name":"Dummy","payment_processor_type_id:name":"Dummy","is_test":0,"domain_id":1,"user_name":"dummy","is_active":1}}' >/dev/null
 # No calls home: CiviCRM's version pingback job, extensions feed and News dashlet are off.
 run cv api4 Job.update '{"where":[["api_action","=","version_check"]],"values":{"is_active":false}}' >/dev/null
-run cv api4 Setting.set '{"values":{"ext_repo_url":""}}' >/dev/null
 run cv api4 Dashboard.update '{"where":[["name","=","blog"]],"values":{"is_active":false}}' >/dev/null
 # Goonj's own theme and block plugin. Wordfence, WP Mail SMTP and Sentry stay off: they call out.
 run wp theme activate goonj-crm >/dev/null
@@ -40,6 +39,11 @@ echo "Configuration from code (managed entities)..."
 run cv flush
 run cv api4 Managed.reconcile >/dev/null
 run cv scr wp-content/civi-extensions/goonjcustom/cli/local-missing-columns.php
+
+echo "Production's other configuration (local/production-snapshot.json)..."
+run cv scr wp-content/civi-extensions/goonjcustom/cli/local-apply-snapshot.php 2>&1 | grep -v Deprecation
+# The snapshot carries production's settings; keep this copy's own.
+run cv api4 Setting.set '{"values":{"environment":"Development","mailing_backend":{"outBound_option":"0","smtpServer":"mail","smtpPort":"1025","smtpAuth":"0"}}}' >/dev/null
 run cv flush
 
 echo "Test data (no real people)..."
