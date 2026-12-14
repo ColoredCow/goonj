@@ -39,6 +39,11 @@ define('CIVICRM_ALLOWED_API_USER_ID', 1);
 // WordPress email: its default sender (wordpress@localhost) is refused, so give it one.
 // PHP's mail goes to the Mailpit stand-in (see local/Dockerfile).
 $GLOBALS['wp_filter']['wp_mail_from'][10][] = ['function' => fn() => 'local@goonj.test', 'accepted_args' => 1];
+// WordPress makes no web requests outside this machine (no update checks, no plugin feeds):
+// only the stand-ins are reachable through its HTTP API.
+define('WP_HTTP_BLOCK_EXTERNAL', TRUE);
+define('WP_ACCESSIBLE_HOSTS', 'stubs,mail');
+define('AUTOMATIC_UPDATER_DISABLED', TRUE);
 // Sentry is left unset on purpose: nothing reaches production's Sentry.
 
 if (!defined('ABSPATH')) {

@@ -11,12 +11,19 @@ run cv api4 Setting.set '{"values":{"extensionsDir":"/var/www/html/wp-content/ci
 run cv api4 Setting.set '{"values":{"mailing_backend":{"outBound_option":"0","smtpServer":"mail","smtpPort":"1025","smtpAuth":"0"}}}'
 # Payments: CiviCRM's own Dummy processor, in test and live mode, so no real card or Razorpay call.
 run cv api4 PaymentProcessor.create '{"values":{"name":"Dummy","payment_processor_type_id:name":"Dummy","is_test":0,"domain_id":1,"user_name":"dummy","is_active":1}}' >/dev/null
-# No calls home: CiviCRM's version pingback job and the extensions feed are off.
+# No calls home: CiviCRM's version pingback job, extensions feed and News dashlet are off.
 run cv api4 Job.update '{"where":[["api_action","=","version_check"]],"values":{"is_active":false}}' >/dev/null
 run cv api4 Setting.set '{"values":{"ext_repo_url":""}}' >/dev/null
+run cv api4 Dashboard.update '{"where":[["name","=","blog"]],"values":{"is_active":false}}' >/dev/null
 # Goonj's own theme and block plugin. Wordfence, WP Mail SMTP and Sentry stay off: they call out.
 run wp theme activate goonj-crm >/dev/null
 run wp plugin activate goonj-blocks user-role-editor user-switching >/dev/null
+# Goonj's theme sends everyone to the home page to sign in, and production keeps that
+# page in its database. Here the home page is WordPress's own sign-in form.
+home=$(run wp post create --post_type=page --post_status=publish --post_title='Sign in' --post_name=sign-in \
+  --post_content='<!-- wp:loginout {"displayLoginAsForm":true} /-->' --porcelain)
+run wp option update show_on_front page >/dev/null
+run wp option update page_on_front "$home" >/dev/null
 # The WordPress page CiviCRM's public pages hang off.
 run wp post create --post_type=page --post_status=publish --post_title=CiviCRM --post_name=civicrm --post_content='[civicrm]' >/dev/null
 run cv api4 Setting.set '{"values":{"wpBasePage":"civicrm"}}' >/dev/null

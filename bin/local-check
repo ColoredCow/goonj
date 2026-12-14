@@ -29,6 +29,11 @@ $real = \Civi\Api4\PaymentProcessor::get(FALSE)->addWhere("is_active", "=", TRUE
 echo ($real === 0 ? "ok" : "bad") . " Only the Dummy payment processor is active\n";
 $vc = \Civi\Api4\Job::get(FALSE)->addWhere("api_action", "=", "version_check")->addWhere("is_active", "=", TRUE)->execute()->count();
 echo ($vc === 0 ? "ok" : "bad") . " CiviCRM version pingback is off\n";
+$news = \Civi\Api4\Dashboard::get(FALSE)->addWhere("name", "=", "blog")->addWhere("is_active", "=", TRUE)->execute()->count();
+echo ($news === 0 ? "ok" : "bad") . " CiviCRM News dashlet is off\n";
+echo (defined("WP_HTTP_BLOCK_EXTERNAL") && WP_HTTP_BLOCK_EXTERNAL ? "ok" : "bad") . " WordPress blocks outside web requests\n";
+$r = wp_remote_get("https://wordpress.org/");
+echo (is_wp_error($r) ? "ok" : "bad") . " A request to wordpress.org is refused\n";
 ' | while read -r s rest; do [ "$s" = ok ] && echo "  ok    $rest" || { echo "  FAIL  $rest"; echo 1 > /tmp/.goonj-check-fail; }; done
 [ -f /tmp/.goonj-check-fail ] && { fail=1; rm -f /tmp/.goonj-check-fail; }
 

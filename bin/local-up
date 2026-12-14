@@ -28,6 +28,6 @@ else
   run cv flush >/dev/null
 fi
 echo
-echo "Goonj CRM (local): http://localhost:8080/wp-admin  (admin / admin)"
+echo "Goonj CRM (local): http://localhost:8080  (sign in as admin / admin)"
 echo "Caught email:      http://localhost:8025"
 echo "Stand-in calls:    local/stubs/calls.log"

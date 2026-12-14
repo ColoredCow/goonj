@@ -14,11 +14,13 @@ The first run takes about 4 minutes. After that, `bin/local-up` starts it and ap
 
 | What | Where |
 |---|---|
-| The CRM | http://localhost:8080/wp-admin (admin / admin) |
+| The CRM | http://localhost:8080: sign in as admin / admin, and it opens CiviCRM |
 | Every email it sends | http://localhost:8025 (Mailpit) |
 | Every WhatsApp and PAN call | `local/stubs/calls.log` |
 
 To start again from nothing, run `docker compose -f local/docker-compose.yml down -v`, remove `wp-config.php` and `wp-content/uploads/civicrm`, and run `bin/local-up`. After a CiviCRM upgrade, run `bin/local-up --rebuild`. CiviCRM's own code is copied into the image, because Docker's folder sharing on a Mac breaks CiviCRM's schema loading.
+
+Goonj's theme sends everyone to the home page to sign in, and production keeps that page in its database. Here, setup makes the home page WordPress's own sign-in form.
 
 ## Check it
 
@@ -58,7 +60,8 @@ The Playwright tests in `playwright/e2e/` don't run here yet. They open staging'
 | WordPress email | PHP's mail to Mailpit |
 | Payments | CiviCRM's Dummy processor. No Razorpay processor is set up |
 | Sentry | Not configured |
-| civicrm.org | The version check and the extensions feed are off |
+| civicrm.org | The version check, the extensions feed and the News dashlet are off |
+| wordpress.org and other sites | WordPress refuses any web request outside this machine, except to the stand-ins, and its auto-updater is off |
 
 The plugins that call out (Wordfence, WP Mail SMTP, WP Sentry) stay off.
 
