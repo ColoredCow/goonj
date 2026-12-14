@@ -1,7 +1,8 @@
 <?php
 /**
- * wp-config.php for a local copy only (copied to the repo root by bin/local-up;
- * the root wp-config.php is git-ignored). No real secret belongs here.
+ * Settings for a local copy only. bin/local-up copies this to wp-config.php at the
+ * repo root, which git ignores. Every value is a placeholder or a stand-in address:
+ * no real secret belongs here.
  */
 define('DB_NAME', 'wordpress');
 define('DB_USER', 'root');

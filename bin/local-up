@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 compose() { docker compose -f local/docker-compose.yml "$@"; }
 run() { compose exec -T -u www-data -e HOME=/tmp web "$@"; }
 
-[ -f wp-config.php ] || cp local/wp-config.php wp-config.php
+[ -f wp-config.php ] || cp local/wp-config.local.php wp-config.php
 if [ "${1:-}" = "--rebuild" ]; then compose down; docker volume rm goonj-local_civicrm-core 2>/dev/null || true; fi
 compose up -d --build
 

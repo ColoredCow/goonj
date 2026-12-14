@@ -52,6 +52,3 @@ node_modules/
 /playwright/.cache/
 .env
 docs/dalgo/setup-runbook.md
-
-# The local copy's own settings file (local/README.md) is meant to be committed
-!local/wp-config.php

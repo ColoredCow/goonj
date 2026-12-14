@@ -45,7 +45,7 @@ The Playwright tests in `playwright/e2e/` don't run here yet. They open staging'
 | Server | `local/Dockerfile`: PHP 8.3 and Apache, production's PHP limits, WP-CLI and `cv`. MariaDB 10.11, as on production |
 | Configuration | `wp-content/civi-extensions/goonjcustom/managed/`, applied on every run and on every deploy (see below) |
 | Data | `goonjcustom/cli/local-test-data.php`: made-up people (`@goonj.test`, phones starting 90000) and their donations, never a copy of a real site |
-| Settings outside the database | `local/wp-config.php`, copied to `wp-config.php` on the first run. No real secret belongs in it |
+| Settings outside the database | `local/wp-config.local.php`, copied to `wp-config.php` on the first run. Every value in it is a placeholder or a stand-in address; no real secret belongs in it |
 | Uploaded files | None. Receipt PDFs made here go to `wp-content/uploads/` and stay there |
 
 ## Stand-ins for outside services
