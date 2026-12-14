@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Second half of the first run of bin/local-up: settings, extensions, configuration, test data.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+run() { docker compose -f local/docker-compose.yml exec -T -u www-data -e HOME=/tmp web "$@"; }
+
+echo "Settings: development mode, Goonj's extensions folder, email to the stand-in..."
+run cv api4 Setting.set +v environment=Development
+run cv api4 Setting.set '{"values":{"extensionsDir":"/var/www/html/wp-content/civi-extensions","extensionsURL":"http://localhost:8080/wp-content/civi-extensions"}}'
+# Email goes to the Mailpit stand-in over SMTP (outBound_option 0 = SMTP).
+run cv api4 Setting.set '{"values":{"mailing_backend":{"outBound_option":"0","smtpServer":"mail","smtpPort":"1025","smtpAuth":"0"}}}'
+# Payments: CiviCRM's own Dummy processor, in test and live mode, so no real card or Razorpay call.
+run cv api4 PaymentProcessor.create '{"values":{"name":"Dummy","payment_processor_type_id:name":"Dummy","is_test":0,"domain_id":1,"user_name":"dummy","is_active":1}}' >/dev/null
+# No calls home: CiviCRM's version pingback job and the extensions feed are off.
+run cv api4 Job.update '{"where":[["api_action","=","version_check"]],"values":{"is_active":false}}' >/dev/null
+run cv api4 Setting.set '{"values":{"ext_repo_url":""}}' >/dev/null
+# Goonj's own theme and block plugin. Wordfence, WP Mail SMTP and Sentry stay off: they call out.
+run wp theme activate goonj-crm >/dev/null
+run wp plugin activate goonj-blocks user-role-editor user-switching >/dev/null
+# The WordPress page CiviCRM's public pages hang off.
+run wp post create --post_type=page --post_status=publish --post_title=CiviCRM --post_name=civicrm --post_content='[civicrm]' >/dev/null
+run cv api4 Setting.set '{"values":{"wpBasePage":"civicrm"}}' >/dev/null
+run cv flush
+
+echo "Extensions (core ones production uses, then Goonj's folder)..."
+run cv ext:enable search_kit org.civicrm.afform org.civicrm.afform_admin civi_campaign civi_contribute civi_event civi_mail civi_report \
+  civicrm_admin_ui civicrm_search_ui civiimport financialacls message_admin authx
+run cv ext:enable de.systopia.eck de.systopia.xcm org.civicoop.civirules org.civicoop.emailapi cityselector \
+  com.cividesk.apikey net.ourpowerbase.qrcodecheckin uk.co.vedaconsulting.mosaico theisland dashboardrefresh
+run cv ext:enable com.coloredcow.civirazorpay civiglific goonjcustom
+
+echo "Configuration from code (managed entities)..."
+run cv flush
+run cv api4 Managed.reconcile >/dev/null
+run cv scr wp-content/civi-extensions/goonjcustom/cli/local-missing-columns.php
+run cv flush
+
+echo "Test data (no real people)..."
+run cv scr wp-content/civi-extensions/goonjcustom/cli/local-test-data.php

@@ -35,3 +35,8 @@ jobs:
             sudo -u "$APP_USER" rm -f "$DIR/.git/index.lock" 2>/dev/null || true
             sudo -u "$APP_USER" git -C "$DIR" fetch --prune origin main
             sudo -u "$APP_USER" git -C "$DIR" reset --hard origin/main
+            # Apply configuration kept in code (goonjcustom/managed) and clear CiviCRM's caches.
+            # Once, on the web server: both servers share one database.
+            if [ "${{ matrix.name }}" = "web" ]; then
+              sudo -u "$APP_USER" cv flush --cwd="$DIR"
+            fi

@@ -1,0 +1,101 @@
+# A local copy of the Goonj CRM
+
+One command gives you a working copy of the CRM on your machine: WordPress, CiviCRM, Goonj's extensions and Goonj's configuration, with made-up people and donations. Nothing in it reaches a real person or a real service.
+
+## Start it
+
+You need Docker Desktop, and the repo cloned somewhere under your home folder. Docker on a Mac can't share folders outside it.
+
+```bash
+bin/local-up
+```
+
+The first run takes about 4 minutes. After that, `bin/local-up` starts it and applies any configuration that changed in code since the last start.
+
+| What | Where |
+|---|---|
+| The CRM | http://localhost:8080/wp-admin (admin / admin) |
+| Every email it sends | http://localhost:8025 (Mailpit) |
+| Every WhatsApp and PAN call | `local/stubs/calls.log` |
+
+To start again from nothing, run `docker compose -f local/docker-compose.yml down -v`, remove `wp-config.php` and `wp-content/uploads/civicrm`, and run `bin/local-up`. After a CiviCRM upgrade, run `bin/local-up --rebuild`. CiviCRM's own code is copied into the image, because Docker's folder sharing on a Mac breaks CiviCRM's schema loading.
+
+## Check it
+
+```bash
+bin/local-check
+```
+
+It checks:
+
+- every outside service points at a stand-in;
+- Goonj's own PHP code has no syntax errors;
+- CiviCRM's status check shows no errors;
+- what reached the stand-ins.
+
+It exits 1 if anything fails.
+
+The Playwright tests in `playwright/e2e/` don't run here yet. They open staging's pages and forms and staging records by their ID, and those aren't in the local copy (see *Not here yet*).
+
+## The parts, and where each one comes from
+
+| Part | Here it comes from |
+|---|---|
+| Code | This repo, on the branch you have checked out |
+| Server | `local/Dockerfile`: PHP 8.3 and Apache, production's PHP limits, WP-CLI and `cv`. MariaDB 10.11, as on production |
+| Configuration | `wp-content/civi-extensions/goonjcustom/managed/`, applied on every run and on every deploy (see below) |
+| Data | `goonjcustom/cli/local-test-data.php`: made-up people (`@goonj.test`, phones starting 90000) and their donations, never a copy of a real site |
+| Settings outside the database | `local/wp-config.php`, copied to `wp-config.php` on the first run. No real secret belongs in it |
+| Uploaded files | None. Receipt PDFs made here go to `wp-content/uploads/` and stay there |
+
+## Stand-ins for outside services
+
+| Service | Stand-in |
+|---|---|
+| Glific (WhatsApp) | `local/stubs/index.php`, at `http://stubs/glific`. It answers each call the way Glific would and writes it to `calls.log` |
+| Surepass (PAN checks) | The same stand-in, at `http://stubs/surepass/pan`. A PAN ending in **Z** comes back "not verified"; any other is verified |
+| CiviCRM email | SMTP to Mailpit |
+| WordPress email | PHP's mail to Mailpit |
+| Payments | CiviCRM's Dummy processor. No Razorpay processor is set up |
+| Sentry | Not configured |
+| civicrm.org | The version check and the extensions feed are off |
+
+The plugins that call out (Wordfence, WP Mail SMTP, WP Sentry) stay off.
+
+## Configuration in code
+
+Goonj's configuration lives in `goonjcustom/managed/` as CiviCRM managed entities. It covers:
+
+- `01-entity-types/`: the ECK entity types;
+- `02-sub-types/`: the contact types and the activity, event and ECK sub-types the custom groups hang off;
+- `03-custom-groups/`: one file per custom group, with its fields and option lists.
+
+Each record:
+
+- **is matched by name,** so the record already on staging or production is adopted, not duplicated;
+- **has `update: unmodified`,** so once adopted it is never written over after someone edits it on the site;
+- **has `cleanup: never`,** so deleting a file never deletes the record on a site.
+
+The deploy workflows run `cv flush`, which applies these files.
+
+**When Goonj changes configuration directly on production,** bring it back into code. Run this on production; it only reads the database:
+
+```bash
+cv scr wp-content/civi-extensions/goonjcustom/cli/export-configuration.php /tmp/goonj-config
+```
+
+Then copy `/tmp/goonj-config/*` over `goonjcustom/managed/` in a branch and open a pull request. The diff shows what changed.
+
+The invoice counter (`invoice_sequence`) is deliberately not in code: it is a live counter, and syncing it would reset production's invoice numbers. The test-data script seeds a local one.
+
+Two of production's text fields are 10,000 characters long: `Individual_fields.Website` and `Institution_Goonj_Activities_Outcome.Remarks`. On a fresh utf8mb4 database they don't fit in their table's row, so `goonjcustom/cli/local-missing-columns.php` adds them as TEXT, on a local copy only.
+
+## Not here yet
+
+These are listed so nobody assumes they work. Each is added when work needs it.
+
+- **Razorpay:** a stand-in for its webhooks, so a paid contribution can be played through locally.
+- **Saved searches, SearchKit displays, forms (Afform), menus, message templates and contribution pages:** they are still kept only in production's database.
+- **WordPress pages and users:** what the Playwright tests and the public forms open.
+- **Scheduled jobs:** no cron runs here. Run one by hand with `cv api3 Job.<name>`.
+- **Posters:** Node and Puppeteer, for event posters.

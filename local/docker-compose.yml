@@ -1,0 +1,38 @@
+# One command: bin/local-up (see local/README.md). Nothing here reaches a real person or service.
+name: goonj-local
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_ROOT_PASSWORD: local-only
+      MARIADB_DATABASE: wordpress
+    volumes: [db:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect"]
+      interval: 5s
+      retries: 30
+  web:
+    build:
+      context: ..
+      dockerfile: local/Dockerfile
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8080:80"]
+    volumes:
+      - ..:/var/www/html
+      - civicrm-core:/var/www/html/wp-content/plugins/civicrm
+    environment:
+      GOONJ_LOCAL: "1"
+  # Stand-in for email: catches every message; read them at http://localhost:8025
+  mail:
+    image: axllent/mailpit:latest
+    ports: ["8025:8025"]
+  # Stand-ins for Glific (WhatsApp) and Surepass (PAN): record each call, send nothing
+  stubs:
+    image: php:8.3-cli
+    command: php -S 0.0.0.0:80 /stubs/index.php
+    volumes: [./stubs:/stubs]
+    ports: ["8090:80"]
+volumes:
+  db:
+  civicrm-core:
