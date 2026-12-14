@@ -4,7 +4,7 @@ One command gives you a working copy of the CRM on your machine: WordPress, Civi
 
 ## Start it
 
-You need Docker Desktop, and the repo cloned somewhere under your home folder. Docker on a Mac can't share folders outside it.
+You need Docker Desktop, and the repo in a folder Docker Desktop shares (Settings → Resources → File sharing; on ColoredCow Macs that is `~/Projects`). In a brain, the brain's `make setup` puts it at `code/goonj`.
 
 ```bash
 bin/local-up

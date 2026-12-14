@@ -8,6 +8,10 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 run() { docker compose -f local/docker-compose.yml exec -T -u www-data -e HOME=/tmp web "$@"; }
 fail=0
+if ! run true 2>/dev/null; then
+  echo "The local copy isn't running. Start it with bin/local-up."
+  exit 1
+fi
 ok()  { echo "  ok    $*"; }
 bad() { echo "  FAIL  $*"; fail=1; }
 
@@ -45,7 +49,7 @@ if not bad: print("  ok    no other errors")
 sys.exit(bad)' || fail=1
 
 echo "4. What reached the stand-ins"
-echo "  stand-in calls: $(wc -l < local/stubs/calls.log 2>/dev/null | tr -d ' ') (local/stubs/calls.log)"
+echo "  stand-in calls: $(cat local/stubs/calls.log 2>/dev/null | wc -l | tr -d ' ') (local/stubs/calls.log)"
 echo "  caught email:   $(curl -s localhost:8025/api/v1/messages | python3 -c 'import sys,json;print(json.load(sys.stdin)["total"])') (http://localhost:8025)"
 
 [ $fail = 0 ] && echo "All checks passed." || echo "Some checks failed."
