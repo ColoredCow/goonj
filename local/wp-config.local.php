@@ -1,4 +1,9 @@
 <?php
+// The local copy's settings: refuses to load anywhere else.
+if (!getenv('GOONJ_LOCAL')) {
+  http_response_code(404);
+  exit;
+}
 /**
  * Settings for a local copy only. bin/local-up copies this to wp-config.php at the
  * repo root, which git ignores. Every value is a placeholder or a stand-in address:

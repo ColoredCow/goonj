@@ -32,6 +32,3 @@ jobs:
             git fetch --prune origin dev
             git reset --hard origin/dev
 
-
-            # Apply configuration kept in code (goonjcustom/managed) and clear CiviCRM's caches.
-            cv flush --cwd="$SSH_BUILD_DIRECTORY"

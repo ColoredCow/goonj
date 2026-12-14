@@ -1,4 +1,9 @@
 <?php
+// Answers only inside the local copy's containers.
+if (!getenv('GOONJ_LOCAL')) {
+  http_response_code(404);
+  exit;
+}
 /**
  * Stand-ins for Glific (WhatsApp) and Surepass (PAN checks) on a local copy.
  * Each call is appended to /stubs/calls.log and answered the way the real

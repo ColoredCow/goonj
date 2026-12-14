@@ -1,31 +1,31 @@
 <?php
 /**
- * Writes the site's configuration into goonjcustom/managed/ as managed entities.
+ * Writes production's configuration as files the local copy is built from
+ * (local/README.md). Run it on production to refresh them; it only reads the database:
+ *   cv scr local/scripts/export-configuration.php /tmp/goonj-config
+ * It writes to OUTPUT_DIR (default: the repo) under the repo's own paths; copy what
+ * it wrote over the repo's in a branch and open a pull request. Two kinds of output:
  *
- * Use it to bring changes Goonj made directly on production back into code:
- *   cv scr wp-content/civi-extensions/goonjcustom/cli/export-configuration.php [OUTPUT_DIR]
- * It only reads the database. It writes to OUTPUT_DIR (default: the repo); copy what
- * it wrote into a branch and open a pull request. Two kinds of output:
- *
- * 1. goonjcustom/managed/: ECK entity types, every custom group with its fields and
- *    option lists, and the sub-types those groups hang off. Applied on every site
- *    and every deploy, as managed entities.
+ * 1. local/civicrm-extension/goonj_local_config/managed/: ECK entity types, every
+ *    custom group with its fields and option lists, and the sub-types those groups
+ *    hang off, as managed entities.
  * 2. local/production-snapshot.json: site settings (without secrets, server paths or
  *    URLs), the receipt message templates, financial types, payment methods, PDF
  *    formats, "from" email addresses and the organisation's name and address.
- *    Applied only on local copies (local/README.md), never on staging or production.
  *
- * Everything else (saved searches, forms, menus, other message templates, ACLs)
- * is not in code yet.
+ * Both are applied on local copies only, never on staging or production.
  */
+if (PHP_SAPI !== 'cli') {
+  exit;
+}
 
 use Civi\Api4\ContactType;
 use Civi\Api4\CustomGroup;
 use Civi\Api4\EckEntityType;
 use Civi\Api4\OptionValue;
 
-$root = rtrim($argv[1] ?? dirname(__DIR__, 4), '/');
-$out = "$root/wp-content/civi-extensions/goonjcustom/managed";
+$root = rtrim($argv[1] ?? dirname(__DIR__, 2), '/');
+$out = "$root/local/civicrm-extension/goonj_local_config/managed";
 
 $files = [];
 $seen = [];
@@ -143,7 +143,7 @@ foreach ($groups as $group) {
 
 // Write the files.
 $header = "<?php\n"
-  . "// Exported with goonjcustom/cli/export-configuration.php on " . date('j M Y') . ".\n"
+  . "// Exported with local/scripts/export-configuration.php on " . date('j M Y') . ".\n"
   . "// match: adopts the record that already exists. update 'unmodified': never overwrites an edit made on the site.\n"
   . "// cleanup 'never': removing this file never deletes the live record.\n\nreturn ";
 $count = 0;

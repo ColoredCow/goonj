@@ -1,4 +1,7 @@
 <?php
+if (PHP_SAPI !== 'cli') {
+  exit;
+}
 /**
  * Local copies only: compares this copy with production, as recorded in
  * local/production-snapshot.json. Run by bin/local-check. Prints one line per item:
@@ -11,7 +14,7 @@ if (!getenv('GOONJ_LOCAL')) {
 }
 require_once __DIR__ . '/lib/production-snapshot.php';
 
-$snapshot = json_decode(file_get_contents(dirname(__DIR__, 4) . '/local/production-snapshot.json'), TRUE);
+$snapshot = json_decode(file_get_contents(dirname(__DIR__, 2) . '/local/production-snapshot.json'), TRUE);
 // Settings this copy keeps as its own (local/setup.sh).
 $ownSettings = ['environment', 'mailing_backend'];
 

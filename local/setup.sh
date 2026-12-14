@@ -34,17 +34,19 @@ run cv ext:enable search_kit org.civicrm.afform org.civicrm.afform_admin civi_ca
 run cv ext:enable de.systopia.eck de.systopia.xcm org.civicoop.civirules org.civicoop.emailapi cityselector \
   com.cividesk.apikey net.ourpowerbase.qrcodecheckin uk.co.vedaconsulting.mosaico theisland dashboardrefresh
 run cv ext:enable com.coloredcow.civirazorpay civiglific goonjcustom
+# Production's configuration: an extension mounted only into this copy (local/README.md).
+run cv ext:enable goonj_local_config
 
 echo "Configuration from code (managed entities)..."
 run cv flush
 run cv api4 Managed.reconcile >/dev/null
-run cv scr wp-content/civi-extensions/goonjcustom/cli/local-missing-columns.php
+run cv scr local/scripts/local-missing-columns.php
 
 echo "Production's other configuration (local/production-snapshot.json)..."
-run cv scr wp-content/civi-extensions/goonjcustom/cli/local-apply-snapshot.php 2>&1 | grep -v Deprecation
+run cv scr local/scripts/local-apply-snapshot.php 2>&1 | grep -v Deprecation
 # The snapshot carries production's settings; keep this copy's own.
 run cv api4 Setting.set '{"values":{"environment":"Development","mailing_backend":{"outBound_option":"0","smtpServer":"mail","smtpPort":"1025","smtpAuth":"0"}}}' >/dev/null
 run cv flush
 
 echo "Test data (no real people)..."
-run cv scr wp-content/civi-extensions/goonjcustom/cli/local-test-data.php
+run cv scr local/scripts/local-test-data.php

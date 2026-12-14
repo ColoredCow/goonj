@@ -1,7 +1,10 @@
 <?php
+if (PHP_SAPI !== 'cli') {
+  exit;
+}
 /**
  * Test data for a local copy: made-up people only, never copied from a real site.
- * Run by bin/local-up on the first run: cv scr wp-content/civi-extensions/goonjcustom/cli/local-test-data.php
+ * Run by bin/local-up on the first run: cv scr local/scripts/local-test-data.php
  * Emails end in @goonj.test and phones start 90000. It covers the cases a WhatsApp
  * receipt run needs: several contributions, one already sent, one contact with no phone.
  */

@@ -1,4 +1,7 @@
 <?php
+if (PHP_SAPI !== 'cli') {
+  exit;
+}
 /**
  * The snapshot of production's configuration that local copies apply
  * (local/production-snapshot.json). Shared by export-configuration.php, which
@@ -121,7 +124,7 @@ function goonj_production_snapshot(): array {
 
   return [
     'exported' => date('Y-m-d'),
-    'note' => 'Production configuration applied only on local copies. Written by goonjcustom/cli/export-configuration.php; see local/README.md.',
+    'note' => 'Production configuration applied only on local copies. Written by local/scripts/export-configuration.php; see local/README.md.',
     'settings' => $settings,
     'records' => $records,
     'counts' => $counts,

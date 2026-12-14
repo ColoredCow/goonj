@@ -21,6 +21,8 @@ services:
     volumes:
       - ..:/var/www/html
       - civicrm-core:/var/www/html/wp-content/plugins/civicrm
+      # Production's configuration, as an extension only this copy can see (README).
+      - ./civicrm-extension/goonj_local_config:/var/www/html/wp-content/civi-extensions/goonj_local_config
     environment:
       GOONJ_LOCAL: "1"
   # Stand-in for email: catches every message; read them at http://localhost:8025
@@ -33,6 +35,8 @@ services:
     command: php -S 0.0.0.0:80 /stubs/index.php
     volumes: [./stubs:/stubs]
     ports: ["8090:80"]
+    environment:
+      GOONJ_LOCAL: "1"
 volumes:
   db:
   civicrm-core:

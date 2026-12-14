@@ -56,7 +56,7 @@ if not bad: print("  ok    no other errors")
 sys.exit(bad)' || fail=1
 
 echo "4. Compared with production (local/production-snapshot.json)"
-cmp=$(run cv scr wp-content/civi-extensions/goonjcustom/cli/local-compare-production.php 2>&1 | grep -E "^(ok|FAIL|gap|Snapshot) ")
+cmp=$(run cv scr local/scripts/local-compare-production.php 2>&1 | grep -E "^(ok|FAIL|gap|Snapshot) ")
 echo "$cmp" | sed 's/^/  /'
 echo "$cmp" | grep -q "^FAIL" && fail=1
 

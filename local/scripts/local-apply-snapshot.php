@@ -1,15 +1,18 @@
 <?php
+if (PHP_SAPI !== 'cli') {
+  exit;
+}
 /**
  * Local copies only: applies local/production-snapshot.json, production's settings
  * and other configuration that isn't kept as managed entities. Run by local/setup.sh:
- *   cv scr wp-content/civi-extensions/goonjcustom/cli/local-apply-snapshot.php
+ *   cv scr local/scripts/local-apply-snapshot.php
  */
 if (!getenv('GOONJ_LOCAL')) {
   throw new Exception('Local copies only: GOONJ_LOCAL is not set.');
 }
 require_once __DIR__ . '/lib/production-snapshot.php';
 
-$file = dirname(__DIR__, 4) . '/local/production-snapshot.json';
+$file = dirname(__DIR__, 2) . '/local/production-snapshot.json';
 $snapshot = json_decode(file_get_contents($file), TRUE);
 
 // Through the Setting API, which stores list settings in CiviCRM's own format.

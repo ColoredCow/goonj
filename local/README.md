@@ -46,8 +46,8 @@ The Playwright tests in `playwright/e2e/` don't run here yet. They open staging'
 |---|---|
 | Code | This repo, on the branch you have checked out |
 | Server | `local/Dockerfile`: PHP 8.3 and Apache, production's PHP limits, WP-CLI and `cv`. MariaDB 10.11, as on production |
-| Configuration | `wp-content/civi-extensions/goonjcustom/managed/`, applied on every run and on every deploy (see below) |
-| Data | `goonjcustom/cli/local-test-data.php`: made-up people (`@goonj.test`, phones starting 90000) and their donations, never a copy of a real site |
+| Configuration | `local/civicrm-extension/` and `local/production-snapshot.json`: production's, applied on this copy only (see below) |
+| Data | `local/scripts/local-test-data.php`: made-up people (`@goonj.test`, phones starting 90000) and their donations, never a copy of a real site |
 | Settings outside the database | `local/wp-config.local.php`, copied to `wp-config.php` on the first run. Every value in it is a placeholder or a stand-in address; no real secret belongs in it |
 | Uploaded files | None. Receipt PDFs made here go to `wp-content/uploads/` and stay there |
 
@@ -66,33 +66,29 @@ The Playwright tests in `playwright/e2e/` don't run here yet. They open staging'
 
 The plugins that call out (Wordfence, WP Mail SMTP, WP Sentry) stay off.
 
-## Configuration in code
+## Production's configuration, on this copy only
 
-Goonj's configuration lives in `goonjcustom/managed/` as CiviCRM managed entities. It covers:
+Nothing in `local/` or `bin/` runs on staging or production. The deploy copies these files to the servers, but no workflow, extension or page there loads them, and their PHP files refuse to run outside this copy.
+
+Goonj's custom fields and types are in `local/civicrm-extension/goonj_local_config/managed/`, as CiviCRM managed entities:
 
 - `01-entity-types/`: the ECK entity types;
 - `02-sub-types/`: the contact types and the activity, event and ECK sub-types the custom groups hang off;
 - `03-custom-groups/`: one file per custom group, with its fields and option lists.
 
-Each record:
+They form a small CiviCRM extension, `goonj_local_config`. Docker mounts it into `wp-content/civi-extensions/` inside this copy only; in the repo it sits outside that folder, so staging and production never see it.
 
-- **is matched by name,** so the record already on staging or production is adopted, not duplicated;
-- **has `update: unmodified`,** so once adopted it is never written over after someone edits it on the site;
-- **has `cleanup: never`,** so deleting a file never deletes the record on a site.
-
-The deploy workflows run `cv flush`, which applies these files.
-
-**When Goonj changes configuration directly on production,** bring it back into code. Run this on production; it only reads the database:
+**When Goonj changes configuration on production,** refresh the copy's files. Run this on production; it only reads the database:
 
 ```bash
-cv scr wp-content/civi-extensions/goonjcustom/cli/export-configuration.php /tmp/goonj-config
+cv scr local/scripts/export-configuration.php /tmp/goonj-config
 ```
 
-It writes the same paths as the repo: `wp-content/civi-extensions/goonjcustom/managed/` and `local/production-snapshot.json`. Copy them over the repo's in a branch and open a pull request. The diff shows what changed.
+It writes the same paths as the repo: `local/civicrm-extension/goonj_local_config/managed/` and `local/production-snapshot.json`. Copy them over the repo's in a branch and open a pull request. The diff shows what changed.
 
 The invoice counter (`invoice_sequence`) is deliberately not in code: it is a live counter, and syncing it would reset production's invoice numbers. The test-data script seeds a local one.
 
-Two of production's text fields are 10,000 characters long: `Individual_fields.Website` and `Institution_Goonj_Activities_Outcome.Remarks`. On a fresh utf8mb4 database they don't fit in their table's row, so `goonjcustom/cli/local-missing-columns.php` adds them as TEXT, on a local copy only.
+Two of production's text fields are 10,000 characters long: `Individual_fields.Website` and `Institution_Goonj_Activities_Outcome.Remarks`. On a fresh utf8mb4 database they don't fit in their table's row, so `local/scripts/local-missing-columns.php` adds them as TEXT, on a local copy only.
 
 ## Production's snapshot
 

@@ -1,9 +1,12 @@
 <?php
+if (PHP_SAPI !== 'cli') {
+  exit;
+}
 /**
  * Local copies only. A few of production's text fields are 10,000 characters long;
  * with utf8mb4 they no longer fit in their table's 64 KB row, so CiviCRM can't add
  * their column on a fresh database. This adds any missing custom-field column as TEXT.
- * Run by local/setup.sh: cv scr wp-content/civi-extensions/goonjcustom/cli/local-missing-columns.php
+ * Run by local/setup.sh: cv scr local/scripts/local-missing-columns.php
  */
 if (!getenv('GOONJ_LOCAL')) {
   throw new Exception('Local copies only: GOONJ_LOCAL is not set.');
