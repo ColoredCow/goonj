@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<extension key="goonj_local_config" type="module">
+  <file>goonj_local_config</file>
+  <name>Goonj local copy configuration</name>
+  <description>Production's configuration for the local copy only (local/README.md). Not in wp-content/civi-extensions, so staging and production never see it.</description>
+  <license>AGPL-3.0</license>
+  <maintainer>
+    <author>ColoredCow</author>
+    <email>local@goonj.test</email>
+  </maintainer>
+  <releaseDate>2026-12-15</releaseDate>
+  <version>1.0.0</version>
+  <develStage>stable</develStage>
+  <compatibility>
+    <ver>5.75</ver>
+  </compatibility>
+  <mixins>
+    <mixin>mgd-php@1.0.0</mixin>
+  </mixins>
+</extension>

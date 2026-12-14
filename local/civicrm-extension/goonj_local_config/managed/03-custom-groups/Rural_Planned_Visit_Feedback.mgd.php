@@ -1,0 +1,735 @@
+<?php
+// Exported from production with APIv4 on 14 Dec 2026.
+// match: adopts the record that already exists. update 'unmodified': never overwrites an edit made on the site.
+// cleanup 'never': removing this file never deletes the live record.
+
+return [
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie',
+    'entity' => 'OptionGroup',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'name' => 'Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie',
+        'title' => 'Rural Planned Visit Feedback :: Please Rate your Field Experience',
+        'data_type' => 'String',
+        'is_reserved' => FALSE,
+        'option_value_fields' => [
+          'name',
+          'label',
+        ],
+      ],
+      'match' => [
+        'name',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m',
+    'entity' => 'OptionGroup',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'name' => 'Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m',
+        'title' => 'Rural Planned Visit Feedback :: Please Rate the Arrangements made by the team',
+        'data_type' => 'String',
+        'is_reserved' => FALSE,
+        'option_value_fields' => [
+          'name',
+          'label',
+        ],
+      ],
+      'match' => [
+        'name',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie_OptionValue_c4ca4238a0b923820dcc509a6f75849',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie',
+        'label' => '1',
+        'value' => '1',
+        'name' => 'c4ca4238a0b923820dcc509a6f75849',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie_OptionValue_c81e728d9d4c2f636f067f89cc14862',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie',
+        'label' => '2',
+        'value' => '2',
+        'name' => 'c81e728d9d4c2f636f067f89cc14862',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie_OptionValue_eccbc87e4b5ce2fe28308fd9f2a7baf',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie',
+        'label' => '3',
+        'value' => '3',
+        'name' => 'eccbc87e4b5ce2fe28308fd9f2a7baf',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie_OptionValue_a87ff679a2f3e71d9181a67b7542122',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie',
+        'label' => '4',
+        'value' => '4',
+        'name' => 'a87ff679a2f3e71d9181a67b7542122',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie_OptionValue_e4da3b7fbbce2345d7772b0674a318d',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie',
+        'label' => '5',
+        'value' => '5',
+        'name' => 'e4da3b7fbbce2345d7772b0674a318d',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie_OptionValue_1679091c5a880faf6fb5e6087eb1b2d',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie',
+        'label' => '6',
+        'value' => '6',
+        'name' => '1679091c5a880faf6fb5e6087eb1b2d',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie_OptionValue_8f14e45fceea167a5a36dedd4bea254',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie',
+        'label' => '7',
+        'value' => '7',
+        'name' => '8f14e45fceea167a5a36dedd4bea254',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie_OptionValue_c9f0f895fb98ab9159f51fd0297e236',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie',
+        'label' => '8',
+        'value' => '8',
+        'name' => 'c9f0f895fb98ab9159f51fd0297e236',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie_OptionValue_45c48cce2e2d7fbdea1afc51c7c6ad2',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie',
+        'label' => '9',
+        'value' => '9',
+        'name' => '45c48cce2e2d7fbdea1afc51c7c6ad2',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie_OptionValue_10',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie',
+        'label' => '10',
+        'value' => '10',
+        'name' => '10',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m_OptionValue_c4ca4238a0b923820dcc509a6f75849',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m',
+        'label' => '1',
+        'value' => '1',
+        'name' => 'c4ca4238a0b923820dcc509a6f75849',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m_OptionValue_c81e728d9d4c2f636f067f89cc14862',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m',
+        'label' => '2',
+        'value' => '2',
+        'name' => 'c81e728d9d4c2f636f067f89cc14862',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m_OptionValue_eccbc87e4b5ce2fe28308fd9f2a7baf',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m',
+        'label' => '3',
+        'value' => '3',
+        'name' => 'eccbc87e4b5ce2fe28308fd9f2a7baf',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m_OptionValue_a87ff679a2f3e71d9181a67b7542122',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m',
+        'label' => '4',
+        'value' => '4',
+        'name' => 'a87ff679a2f3e71d9181a67b7542122',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m_OptionValue_e4da3b7fbbce2345d7772b0674a318d',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m',
+        'label' => '5',
+        'value' => '5',
+        'name' => 'e4da3b7fbbce2345d7772b0674a318d',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m_OptionValue_1679091c5a880faf6fb5e6087eb1b2d',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m',
+        'label' => '6',
+        'value' => '6',
+        'name' => '1679091c5a880faf6fb5e6087eb1b2d',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m_OptionValue_8f14e45fceea167a5a36dedd4bea254',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m',
+        'label' => '7',
+        'value' => '7',
+        'name' => '8f14e45fceea167a5a36dedd4bea254',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m_OptionValue_c9f0f895fb98ab9159f51fd0297e236',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m',
+        'label' => '8',
+        'value' => '8',
+        'name' => 'c9f0f895fb98ab9159f51fd0297e236',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m_OptionValue_45c48cce2e2d7fbdea1afc51c7c6ad2',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m',
+        'label' => '9',
+        'value' => '9',
+        'name' => '45c48cce2e2d7fbdea1afc51c7c6ad2',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'OptionGroup_Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m_OptionValue_10',
+    'entity' => 'OptionValue',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m',
+        'label' => '10',
+        'value' => '10',
+        'name' => '10',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+        'value',
+      ],
+    ],
+  ],
+  [
+    'name' => 'CustomGroup_Rural_Planned_Visit_Feedback',
+    'entity' => 'CustomGroup',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'name' => 'Rural_Planned_Visit_Feedback',
+        'title' => 'Rural Planned Visit Feedback',
+        'extends' => 'Activity',
+        'weight' => 55,
+        'collapse_adv_display' => TRUE,
+        'created_date' => '2025-01-22 17:59:58',
+        'extends_entity_column_value:name' => [
+          'Rural Planned Visit Feedback',
+        ],
+      ],
+      'match' => [
+        'name',
+      ],
+    ],
+  ],
+  [
+    'name' => 'CustomGroup_Rural_Planned_Visit_Feedback_CustomField_Please_Rate_your_Field_Experience',
+    'entity' => 'CustomField',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'custom_group_id.name' => 'Rural_Planned_Visit_Feedback',
+        'name' => 'Please_Rate_your_Field_Experience',
+        'label' => 'Please Rate your Field Experience',
+        'html_type' => 'Select',
+        'text_length' => 255,
+        'note_columns' => 60,
+        'note_rows' => 4,
+        'column_name' => 'please_rate_your_field_experienc_522',
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_your_Field_Experie',
+      ],
+      'match' => [
+        'name',
+        'custom_group_id',
+      ],
+    ],
+  ],
+  [
+    'name' => 'CustomGroup_Rural_Planned_Visit_Feedback_CustomField_Please_Rate_the_Arrangements_made_by_the_team',
+    'entity' => 'CustomField',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'custom_group_id.name' => 'Rural_Planned_Visit_Feedback',
+        'name' => 'Please_Rate_the_Arrangements_made_by_the_team',
+        'label' => 'Please Rate the Arrangements made by the team',
+        'html_type' => 'Select',
+        'text_length' => 255,
+        'note_columns' => 60,
+        'note_rows' => 4,
+        'column_name' => 'please_rate_the_arrangements_mad_523',
+        'option_group_id.name' => 'Rural_Planned_Visit_Feedback_Please_Rate_the_Arrangements_m',
+      ],
+      'match' => [
+        'name',
+        'custom_group_id',
+      ],
+    ],
+  ],
+  [
+    'name' => 'CustomGroup_Rural_Planned_Visit_Feedback_CustomField_Did_you_face_any_difficulty_challenges_during_this_Field_Trip',
+    'entity' => 'CustomField',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'custom_group_id.name' => 'Rural_Planned_Visit_Feedback',
+        'name' => 'Did_you_face_any_difficulty_challenges_during_this_Field_Trip',
+        'label' => 'Did you face any difficulty/challenges during this Field Trip',
+        'html_type' => 'Text',
+        'text_length' => 255,
+        'note_columns' => 60,
+        'note_rows' => 4,
+        'column_name' => 'did_you_face_any_difficulty_chal_524',
+      ],
+      'match' => [
+        'name',
+        'custom_group_id',
+      ],
+    ],
+  ],
+  [
+    'name' => 'CustomGroup_Rural_Planned_Visit_Feedback_CustomField_Any_remark_feedback_for_Goonj',
+    'entity' => 'CustomField',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'custom_group_id.name' => 'Rural_Planned_Visit_Feedback',
+        'name' => 'Any_remark_feedback_for_Goonj',
+        'label' => 'Any remark/ feedback for Goonj',
+        'html_type' => 'Text',
+        'text_length' => 255,
+        'note_columns' => 60,
+        'note_rows' => 4,
+        'column_name' => 'any_remark_feedback_for_goonj_525',
+      ],
+      'match' => [
+        'name',
+        'custom_group_id',
+      ],
+    ],
+  ],
+  [
+    'name' => 'CustomGroup_Rural_Planned_Visit_Feedback_CustomField_Photo_Video',
+    'entity' => 'CustomField',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'custom_group_id.name' => 'Rural_Planned_Visit_Feedback',
+        'name' => 'Photo_Video',
+        'label' => 'Photo/Video',
+        'data_type' => 'File',
+        'html_type' => 'File',
+        'text_length' => 255,
+        'note_columns' => 60,
+        'note_rows' => 4,
+        'column_name' => 'photo_video_526',
+      ],
+      'match' => [
+        'name',
+        'custom_group_id',
+      ],
+    ],
+  ],
+  [
+    'name' => 'CustomGroup_Rural_Planned_Visit_Feedback_CustomField_Image_2',
+    'entity' => 'CustomField',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'custom_group_id.name' => 'Rural_Planned_Visit_Feedback',
+        'name' => 'Image_2',
+        'label' => 'Image 2',
+        'data_type' => 'File',
+        'html_type' => 'File',
+        'text_length' => 255,
+        'note_columns' => 60,
+        'note_rows' => 4,
+        'column_name' => 'image_2_527',
+      ],
+      'match' => [
+        'name',
+        'custom_group_id',
+      ],
+    ],
+  ],
+  [
+    'name' => 'CustomGroup_Rural_Planned_Visit_Feedback_CustomField_Image_3',
+    'entity' => 'CustomField',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'custom_group_id.name' => 'Rural_Planned_Visit_Feedback',
+        'name' => 'Image_3',
+        'label' => 'Image 3',
+        'data_type' => 'File',
+        'html_type' => 'File',
+        'text_length' => 255,
+        'note_columns' => 60,
+        'note_rows' => 4,
+        'column_name' => 'image_3_528',
+      ],
+      'match' => [
+        'name',
+        'custom_group_id',
+      ],
+    ],
+  ],
+  [
+    'name' => 'CustomGroup_Rural_Planned_Visit_Feedback_CustomField_Image_4',
+    'entity' => 'CustomField',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'custom_group_id.name' => 'Rural_Planned_Visit_Feedback',
+        'name' => 'Image_4',
+        'label' => 'Image 4',
+        'data_type' => 'File',
+        'html_type' => 'File',
+        'text_length' => 255,
+        'note_columns' => 60,
+        'note_rows' => 4,
+        'column_name' => 'image_4_529',
+      ],
+      'match' => [
+        'name',
+        'custom_group_id',
+      ],
+    ],
+  ],
+  [
+    'name' => 'CustomGroup_Rural_Planned_Visit_Feedback_CustomField_Event',
+    'entity' => 'CustomField',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'custom_group_id.name' => 'Rural_Planned_Visit_Feedback',
+        'name' => 'Event',
+        'label' => 'Event',
+        'data_type' => 'EntityReference',
+        'html_type' => 'Autocomplete-Select',
+        'text_length' => 255,
+        'note_columns' => 60,
+        'note_rows' => 4,
+        'column_name' => 'event_530',
+        'fk_entity' => 'Event',
+      ],
+      'match' => [
+        'name',
+        'custom_group_id',
+      ],
+    ],
+  ],
+  [
+    'name' => 'CustomGroup_Rural_Planned_Visit_Feedback_CustomField_What_was_the_most_meaningful_part_of_this_engagement_for_you_',
+    'entity' => 'CustomField',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'custom_group_id.name' => 'Rural_Planned_Visit_Feedback',
+        'name' => 'What_was_the_most_meaningful_part_of_this_engagement_for_you_',
+        'label' => 'What was the most meaningful part of this engagement for you?',
+        'html_type' => 'Text',
+        'text_length' => 255,
+        'note_columns' => 60,
+        'note_rows' => 4,
+        'column_name' => 'what_was_the_most_meaningful_par_531',
+      ],
+      'match' => [
+        'name',
+        'custom_group_id',
+      ],
+    ],
+  ],
+  [
+    'name' => 'CustomGroup_Rural_Planned_Visit_Feedback_CustomField_How_did_this_engagement_make_you_feel_and_why_',
+    'entity' => 'CustomField',
+    'cleanup' => 'never',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'custom_group_id.name' => 'Rural_Planned_Visit_Feedback',
+        'name' => 'How_did_this_engagement_make_you_feel_and_why_',
+        'label' => 'How did this engagement make you feel, and why?',
+        'html_type' => 'Text',
+        'text_length' => 255,
+        'note_columns' => 60,
+        'note_rows' => 4,
+        'column_name' => 'how_did_this_engagement_make_you_532',
+      ],
+      'match' => [
+        'name',
+        'custom_group_id',
+      ],
+    ],
+  ],
+];

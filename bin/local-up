@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Start a local copy of the Goonj CRM: bin/local-up
+# Builds it the first time (WordPress, CiviCRM, Goonj's extensions and configuration,
+# test data), then just starts it. Nothing real goes out: see local/README.md.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+compose() { docker compose -f local/docker-compose.yml "$@"; }
+run() { compose exec -T -u www-data -e HOME=/tmp web "$@"; }
+
+# The local settings file is owned by local/wp-config.local.php: copied on every start.
+cp local/wp-config.local.php wp-config.php
+if [ "${1:-}" = "--rebuild" ]; then compose down; docker volume rm goonj-local_civicrm-core 2>/dev/null || true; fi
+compose up -d --build
+
+if ! run wp core is-installed 2>/dev/null; then
+  echo "First run: installing WordPress..."
+  compose exec -T web sh -c 'mkdir -p wp-content/uploads && chown -R www-data:www-data wp-content/uploads'
+  run wp core install --url=http://localhost:8080 --title="Goonj CRM (local)" \
+    --admin_user=admin --admin_password=admin --admin_email=admin@goonj.test --skip-email
+fi
+run wp plugin is-active civicrm 2>/dev/null || run wp plugin activate civicrm
+if [ ! -f wp-content/uploads/civicrm/civicrm.settings.php ]; then
+  echo "First run: installing CiviCRM..."
+  compose exec -T db mariadb -uroot -plocal-only -e "CREATE DATABASE IF NOT EXISTS civicrm"
+  run cv core:install --url=http://localhost:8080 --db=mysql://root:local-only@db/civicrm -m loadGenerated=0
+  bash local/setup.sh
+else
+  # Every later start: apply any configuration that changed in code since.
+  run cv flush >/dev/null
+fi
+echo
+echo "Goonj CRM (local): http://localhost:8080  (sign in as admin / admin)"
+echo "Caught email:      http://localhost:8025"
+echo "Stand-in calls:    local/stubs/calls.log"

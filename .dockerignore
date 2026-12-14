@@ -1,0 +1,4 @@
+# Only CiviCRM core goes into the image; everything else is shared from the repo.
+*
+!wp-content/plugins/civicrm
+!local
