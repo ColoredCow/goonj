@@ -3,6 +3,7 @@
 namespace CRM\Civiglific;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ClientException;
 use CRM\Civiglific\GlificHelper;
 
 /**
@@ -18,14 +19,32 @@ class GlificClient {
 
   public function __construct() {
     $this->client = new Client();
-    $this->token = GlificHelper::getToken();
+    // The token is fetched on the first Glific call, so a run with nothing
+    // to send never contacts Glific.
+    $this->token = NULL;
     $this->url = rtrim(CIVICRM_GLIFIC_API_BASE_URL, '/') . '/api/';
   }
 
   /**
+   * Send a GraphQL query to Glific.
    *
+   * @param string $query
+   *   The GraphQL query or mutation.
+   * @param array $variables
+   *   Its variables.
+   * @param bool $isRetry
+   *   TRUE when this is the one retry after Glific answered 401.
    */
-  public function query($query, $variables = []) {
+  public function query($query, $variables = [], $isRetry = FALSE) {
+    if ($this->token === NULL) {
+      $this->token = GlificHelper::getToken();
+    }
+
+    if (!$this->token) {
+      \Civi::log()->error('Glific API error: no access token, request not sent');
+      return [];
+    }
+
     try {
       $response = $this->client->post($this->url, [
         'headers' => [
@@ -39,6 +58,17 @@ class GlificClient {
       ]);
 
       return json_decode((string) $response->getBody(), TRUE);
+    }
+    catch (ClientException $e) {
+      // 401: the token has expired or was replaced by a renewal. Get a fresh
+      // token (renewed, or a new login) and send the request once more.
+      if (!$isRetry && $e->getResponse()->getStatusCode() === 401) {
+        GlificHelper::invalidateAccessToken($this->token);
+        $this->token = GlificHelper::getToken();
+        return $this->query($query, $variables, TRUE);
+      }
+      \Civi::log()->error('Glific API error: ' . $e->getMessage());
+      return [];
     }
     catch (\Exception $e) {
       \Civi::log()->error('Glific API error: ' . $e->getMessage());
