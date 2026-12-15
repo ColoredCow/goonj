@@ -4,7 +4,7 @@ if (PHP_SAPI !== 'cli') {
 }
 /**
  * Local copies only: compares this copy with production, as recorded in
- * local/production-snapshot.json. Run by bin/local-check. Prints one line per item:
+ * production-snapshot.json (the private configuration folder). Run by bin/local-check. Prints one line per item:
  *   ok    matches production
  *   FAIL  something the local copy is meant to match differs
  *   gap   configuration the local copy doesn't have yet (local/README.md, "Not here yet")
@@ -14,7 +14,7 @@ if (!getenv('GOONJ_LOCAL')) {
 }
 require_once __DIR__ . '/lib/production-snapshot.php';
 
-$snapshot = json_decode(file_get_contents(dirname(__DIR__, 2) . '/local/production-snapshot.json'), TRUE);
+$snapshot = goonj_local_snapshot();
 // Settings this copy keeps as its own (local/setup.sh).
 $ownSettings = ['environment', 'mailing_backend'];
 
@@ -64,7 +64,8 @@ foreach ($snapshot['records'] as $record) {
       $local = \Civi\Api4\MessageTemplate::get(FALSE)->addSelect('msg_html', 'msg_subject')
         ->addWhere('workflow_name', '=', $v['workflow_name'])->addWhere('is_default', '=', $v['is_default'])
         ->addWhere('is_reserved', '=', $v['is_reserved'])->execute()->first();
-      $ok = $local && goonj_snapshot_mask($local['msg_html']) === $v['msg_html'] && $local['msg_subject'] === $v['msg_subject'];
+      // Field ids are this copy's (goonj_local_custom_ids).
+      $ok = $local && goonj_snapshot_mask($local['msg_html']) === goonj_local_custom_ids($v['msg_html']) && $local['msg_subject'] === goonj_local_custom_ids($v['msg_subject']);
       $label = "message template {$v['workflow_name']}";
       break;
 
@@ -94,8 +95,61 @@ foreach ($snapshot['records'] as $record) {
 }
 echo ($missing ? 'FAIL' : 'ok') . '    Receipt templates, site token, From addresses, financial types, payment and PDF options, organisation (' . count($snapshot['records']) . ')' . ($missing ? ': differ: ' . implode('; ', $missing) : '') . "\n";
 
+// WordPress roles: each of production's roles, with the same capabilities.
+$rolesDiffer = [];
+foreach ($snapshot['wordpress_roles']['roles'] ?? [] as $name => $role) {
+  $wpRole = get_role($name);
+  $here = $wpRole ? array_keys(array_filter($wpRole->capabilities)) : NULL;
+  if ($here !== NULL) {
+    sort($here);
+  }
+  if ($here !== $role['caps']) {
+    $rolesDiffer[] = $name;
+  }
+}
+$roleCount = count($snapshot['wordpress_roles']['roles'] ?? []);
+echo ($rolesDiffer ? 'FAIL' : 'ok') . "    WordPress roles and their permissions match production ($roleCount)" . ($rolesDiffer ? ': differ: ' . implode(', ', $rolesDiffer) : '') . "\n";
+
+// Contribution pages: each of production's, by name, with the same title, active state and amounts.
+$pagesDiffer = [];
+foreach ($snapshot['contribution_pages']['pages'] ?? [] as $page) {
+  $here = \Civi\Api4\ContributionPage::get(FALSE)->addWhere('name', '=', $page['name'])
+    ->addSelect('title', 'is_active', 'is_recur', 'min_amount', 'max_amount')->execute()->first();
+  foreach (['title', 'is_active', 'is_recur', 'min_amount', 'max_amount'] as $key) {
+    if (!$here || ($here[$key] ?? NULL) != ($page[$key] ?? NULL)) {
+      $pagesDiffer[] = $page['name'];
+      break;
+    }
+  }
+}
+$pageCount = count($snapshot['contribution_pages']['pages'] ?? []);
+echo ($pagesDiffer ? 'FAIL' : 'ok') . "    Contribution pages match production ($pageCount)" . ($pagesDiffer ? ': differ: ' . implode(', ', $pagesDiffer) : '') . "\n";
+
+// No menu item, search or form on this copy links to production or staging.
+$boFile = goonj_local_config_file('production-backoffice.json');
+if (is_file($boFile)) {
+  $hosts = json_decode(file_get_contents($boFile), TRUE)['production_hosts'] ?? [];
+  $linking = [];
+  foreach (['civicrm_navigation' => 'url', 'civicrm_saved_search' => 'api_params', 'civicrm_search_display' => 'settings'] as $table => $column) {
+    foreach ($hosts as $host) {
+      $n = CRM_Core_DAO::singleValueQuery("SELECT COUNT(*) FROM $table WHERE $column LIKE %1", [1 => ["%$host%", 'String']]);
+      if ($n) {
+        $linking[] = "$table: $n to $host";
+      }
+    }
+  }
+  foreach (\Civi\Api4\Afform::get(FALSE)->addSelect('*', 'layout')->addWhere('has_local', '=', TRUE)->execute() as $form) {
+    foreach ($hosts as $host) {
+      if (str_contains(json_encode($form), $host)) {
+        $linking[] = "form {$form['name']} to $host";
+      }
+    }
+  }
+  echo ($linking ? 'FAIL' : 'ok') . '    No menu, search or form links to production or staging' . ($linking ? ': ' . implode('; ', $linking) : '') . "\n";
+}
+
 // Counts. What the local copy covers must be all there; the rest is listed as a gap.
-$covered = ['CustomGroup', 'CustomField', 'EckEntityType', 'ContactType', 'FinancialType', 'PaymentProcessor', 'LocationType', 'SiteEmailAddress', 'SiteToken'];
+$covered = ['CustomGroup', 'CustomField', 'EckEntityType', 'ContactType', 'FinancialType', 'PaymentProcessor', 'LocationType', 'SiteEmailAddress', 'SiteToken', 'ContributionPage'];
 $gaps = [];
 foreach ($snapshot['counts'] ?? [] as $entity => $production) {
   try {

@@ -3,13 +3,12 @@
  * Writes production's configuration as files the local copy is built from
  * (local/README.md). Run it on production to refresh them; it only reads the database:
  *   cv scr local/scripts/export-configuration.php /tmp/goonj-config
- * It writes to OUTPUT_DIR (default: the repo) under the repo's own paths; copy what
- * it wrote over the repo's in a branch and open a pull request. Two kinds of output:
+ * It writes to that folder; copy what it wrote into the private configuration folder
+ * (GOONJ_CONFIG_DIR). Never commit it to this public repo. Two kinds of output:
  *
- * 1. local/civicrm-extension/goonj_local_config/managed/: ECK entity types, every
- *    custom group with its fields and option lists, and the sub-types those groups
- *    hang off, as managed entities.
- * 2. local/production-snapshot.json: site settings (without secrets, server paths or
+ * 1. managed/: ECK entity types, every custom group with its fields and option
+ *    lists, and the sub-types those groups hang off, as managed entities.
+ * 2. production-snapshot.json: site settings (without secrets, server paths or
  *    URLs), the receipt message templates, financial types, payment methods, PDF
  *    formats, "from" email addresses and the organisation's name and address.
  *
@@ -24,8 +23,11 @@ use Civi\Api4\CustomGroup;
 use Civi\Api4\EckEntityType;
 use Civi\Api4\OptionValue;
 
-$root = rtrim($argv[1] ?? dirname(__DIR__, 2), '/');
-$out = "$root/local/civicrm-extension/goonj_local_config/managed";
+if (empty($argv[1])) {
+  throw new Exception('Give the folder to write to: cv scr local/scripts/export-configuration.php /tmp/goonj-config');
+}
+$root = rtrim($argv[1], '/');
+$out = "$root/managed";
 
 $files = [];
 $seen = [];
@@ -163,5 +165,5 @@ $snapshot = goonj_production_snapshot();
 if (!is_dir("$root/local")) {
   mkdir("$root/local", 0755, TRUE);
 }
-file_put_contents("$root/local/production-snapshot.json", json_encode($snapshot, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
-echo count($snapshot['settings']) . ' settings and ' . count($snapshot['records']) . " records written to $root/local/production-snapshot.json\n";
+file_put_contents("$root/production-snapshot.json", json_encode($snapshot, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
+echo count($snapshot['settings']) . ' settings and ' . count($snapshot['records']) . " records written to $root\n";

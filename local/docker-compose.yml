@@ -23,6 +23,14 @@ services:
       - civicrm-core:/var/www/html/wp-content/plugins/civicrm
       # Production's configuration, as an extension only this copy can see (README).
       - ./civicrm-extension/goonj_local_config:/var/www/html/wp-content/civi-extensions/goonj_local_config
+      # Production's configuration is not in this public repo: GOONJ_CONFIG_DIR in
+      # local/.env names the private folder that holds it (README).
+      - ${GOONJ_CONFIG_DIR:?Set GOONJ_CONFIG_DIR in local/.env to the folder with production's configuration (local/README.md)}:/var/www/html/local-config
+      - ${GOONJ_CONFIG_DIR}/managed:/var/www/html/wp-content/civi-extensions/goonj_local_config/managed
+    # Razorpay test keys, if any (local/env.example); git ignores .env.
+    env_file:
+      - path: .env
+        required: false
     environment:
       GOONJ_LOCAL: "1"
   # Stand-in for email: catches every message; read them at http://localhost:8025
