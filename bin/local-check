@@ -58,9 +58,15 @@ if not bad: print("  ok    no other errors")
 sys.exit(bad)' || fail=1
 
 echo "4. Compared with production (production-snapshot.json, in the private configuration folder)"
-cmp=$(run cv scr local/scripts/local-compare-production.php 2>&1 | grep -E "^(ok|FAIL|gap|Snapshot) ")
-echo "$cmp" | sed 's/^/  /'
-echo "$cmp" | grep -q "^FAIL" && fail=1
+out=$(run cv scr local/scripts/local-compare-production.php 2>&1)
+cmp=$(echo "$out" | grep -E "^(ok|FAIL|gap|Snapshot) ")
+if ! echo "$cmp" | grep -q "^Snapshot "; then
+  # No snapshot read: the configuration folder is missing or empty. Never pass without it.
+  bad "production's configuration not found: GOONJ_CONFIG_DIR in local/.env must name the folder that holds production-snapshot.json (local/README.md)"
+else
+  echo "$cmp" | sed 's/^/  /'
+  echo "$cmp" | grep -q "^FAIL" && fail=1
+fi
 
 echo "5. What reached the stand-ins"
 echo "  stand-in calls: $(cat local/stubs/calls.log 2>/dev/null | wc -l | tr -d ' ') (local/stubs/calls.log)"
