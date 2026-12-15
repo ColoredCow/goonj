@@ -19,7 +19,19 @@ if (!is_file($file)) {
   echo "Back office: no production-backoffice.json in the configuration folder, skipped\n";
   return;
 }
-$bo = json_decode(file_get_contents($file), TRUE);
+$raw = file_get_contents($file);
+// Links to production or staging (in menus, searches and forms) point at this copy instead.
+$hosts = json_decode($raw, TRUE)['production_hosts'] ?? [];
+// Longest first, so staging-crm.example.org is replaced before crm.example.org.
+usort($hosts, fn($x, $y) => strlen($y) - strlen($x));
+foreach ($hosts as $host) {
+  $raw = str_replace(["https://$host", "https:\\/\\/$host", "http://$host"], 'http://localhost:8080', $raw);
+  // A link written without its scheme.
+  $raw = str_replace($host, 'localhost:8080', $raw);
+}
+$bo = json_decode($raw, TRUE);
+// Optional second argument: only these forms, e.g. `forms afformOne,afformTwo`.
+$onlyForms = empty($argv[2]) ? NULL : explode(',', $argv[2]);
 // Optional: only some parts, e.g. `cv scr local-apply-backoffice.php menu,access`.
 $parts = empty($argv[1]) ? ['groups', 'searches', 'forms', 'menu', 'access'] : explode(',', $argv[1]);
 $groupIds = $searchIds = $menuIds = [];
@@ -74,6 +86,9 @@ if (in_array('groups', $parts) || in_array('searches', $parts)) foreach ($bo['gr
 
 // Goonj's own forms (slow: each save rewrites CiviCRM's caches).
 if (in_array('forms', $parts)) foreach ($bo['afforms'] as $afform) {
+  if ($onlyForms && !in_array($afform['name'], $onlyForms)) {
+    continue;
+  }
   $record = $without($afform, ['has_local', 'has_base']);
   $record['layout'] = json_decode(goonj_local_custom_ids(json_encode($record['layout'] ?? [])), TRUE);
   civicrm_api4('Afform', 'save', ['records' => [$record], 'checkPermissions' => FALSE]);

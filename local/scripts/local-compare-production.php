@@ -125,6 +125,29 @@ foreach ($snapshot['contribution_pages']['pages'] ?? [] as $page) {
 $pageCount = count($snapshot['contribution_pages']['pages'] ?? []);
 echo ($pagesDiffer ? 'FAIL' : 'ok') . "    Contribution pages match production ($pageCount)" . ($pagesDiffer ? ': differ: ' . implode(', ', $pagesDiffer) : '') . "\n";
 
+// No menu item, search or form on this copy links to production or staging.
+$boFile = goonj_local_config_file('production-backoffice.json');
+if (is_file($boFile)) {
+  $hosts = json_decode(file_get_contents($boFile), TRUE)['production_hosts'] ?? [];
+  $linking = [];
+  foreach (['civicrm_navigation' => 'url', 'civicrm_saved_search' => 'api_params', 'civicrm_search_display' => 'settings'] as $table => $column) {
+    foreach ($hosts as $host) {
+      $n = CRM_Core_DAO::singleValueQuery("SELECT COUNT(*) FROM $table WHERE $column LIKE %1", [1 => ["%$host%", 'String']]);
+      if ($n) {
+        $linking[] = "$table: $n to $host";
+      }
+    }
+  }
+  foreach (\Civi\Api4\Afform::get(FALSE)->addSelect('*', 'layout')->addWhere('has_local', '=', TRUE)->execute() as $form) {
+    foreach ($hosts as $host) {
+      if (str_contains(json_encode($form), $host)) {
+        $linking[] = "form {$form['name']} to $host";
+      }
+    }
+  }
+  echo ($linking ? 'FAIL' : 'ok') . '    No menu, search or form links to production or staging' . ($linking ? ': ' . implode('; ', $linking) : '') . "\n";
+}
+
 // Counts. What the local copy covers must be all there; the rest is listed as a gap.
 $covered = ['CustomGroup', 'CustomField', 'EckEntityType', 'ContactType', 'FinancialType', 'PaymentProcessor', 'LocationType', 'SiteEmailAddress', 'SiteToken', 'ContributionPage'];
 $gaps = [];
