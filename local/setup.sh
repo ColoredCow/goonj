@@ -61,6 +61,7 @@ run cv scr local/scripts/local-missing-columns.php
 echo "Production's other configuration (production-snapshot.json, in the private configuration folder)..."
 run cv scr local/scripts/local-apply-snapshot.php 2>&1 | grep -v Deprecation
 run cv scr local/scripts/local-apply-contribution-pages.php 2>&1 | grep -v Deprecation
+run cv scr local/scripts/local-apply-cities.php 2>&1 | grep -v Deprecation
 echo "Production's back office: menus, searches, forms, groups, access rules (about 35 minutes the first time)..."
 run cv scr local/scripts/local-apply-backoffice.php 2>&1 | grep -v Deprecation
 run cv scr local/scripts/local-razorpay-test.php 2>&1 | grep -v Deprecation
