@@ -23,6 +23,22 @@ home=$(run wp post create --post_type=page --post_status=publish --post_title='S
   --post_content='<!-- wp:loginout {"displayLoginAsForm":true} /-->' --porcelain)
 run wp option update show_on_front page >/dev/null
 run wp option update page_on_front "$home" >/dev/null
+# Pretty links, as production has them: Goonj's Razorpay payment page sends donors to
+# /civicrm/contribute/transact/ when they have paid. WordPress's standard .htaccess
+# (git ignores it) lets Apache hand those addresses to WordPress.
+run wp rewrite structure '/%postname%/' >/dev/null
+cat > .htaccess <<'HTACCESS'
+# BEGIN WordPress (local copy, written by local/setup.sh)
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteBase /
+RewriteRule ^index\.php$ - [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.php [L]
+</IfModule>
+# END WordPress
+HTACCESS
 # The WordPress page CiviCRM's public pages hang off.
 run wp post create --post_type=page --post_status=publish --post_title=CiviCRM --post_name=civicrm --post_content='[civicrm]' >/dev/null
 run cv api4 Setting.set '{"values":{"wpBasePage":"civicrm"}}' >/dev/null
@@ -42,8 +58,10 @@ run cv flush
 run cv api4 Managed.reconcile >/dev/null
 run cv scr local/scripts/local-missing-columns.php
 
-echo "Production's other configuration (local/production-snapshot.json)..."
+echo "Production's other configuration (production-snapshot.json, in the private configuration folder)..."
 run cv scr local/scripts/local-apply-snapshot.php 2>&1 | grep -v Deprecation
+run cv scr local/scripts/local-apply-contribution-pages.php 2>&1 | grep -v Deprecation
+run cv scr local/scripts/local-razorpay-test.php 2>&1 | grep -v Deprecation
 # The snapshot carries production's settings; keep this copy's own.
 run cv api4 Setting.set '{"values":{"environment":"Development","mailing_backend":{"outBound_option":"0","smtpServer":"mail","smtpPort":"1025","smtpAuth":"0"}}}' >/dev/null
 run cv flush

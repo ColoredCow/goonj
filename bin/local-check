@@ -3,7 +3,7 @@
 #  1. Every outside service points at a stand-in, so nothing real goes out.
 #  2. Goonj's own code has no PHP syntax errors.
 #  3. CiviCRM's own status check has no errors (one known item is reported, not failed: see local/README.md).
-#  4. The copy matches production where it is meant to (local/production-snapshot.json),
+#  4. The copy matches production where it is meant to (production-snapshot.json, in the private configuration folder),
 #     and lists what it doesn't have yet.
 #  5. What reached the stand-ins: calls in local/stubs/calls.log, email in Mailpit.
 set -uo pipefail
@@ -27,8 +27,10 @@ civicrm_initialize();
 $m = Civi::settings()->get("mailing_backend");
 echo (($m["outBound_option"] ?? "") === "0" && ($m["smtpServer"] ?? "") === "mail" ? "ok" : "bad") . " CiviCRM email goes to Mailpit\n";
 echo (str_contains(ini_get("sendmail_path"), "--host=mail") ? "ok" : "bad") . " WordPress email goes to Mailpit\n";
-$real = \Civi\Api4\PaymentProcessor::get(FALSE)->addWhere("is_active", "=", TRUE)->addWhere("payment_processor_type_id:name", "!=", "Dummy")->execute()->count();
-echo ($real === 0 ? "ok" : "bad") . " Only the Dummy payment processor is active\n";
+// Razorpay is allowed only in test mode, with test keys from local/.env.
+$real = \Civi\Api4\PaymentProcessor::get(FALSE)->addSelect("name", "user_name")->addWhere("is_active", "=", TRUE)->addWhere("payment_processor_type_id:name", "!=", "Dummy")->execute()->getArrayCopy();
+$real = array_filter($real, fn($p) => !($p["name"] === "Razorpay_test" && str_starts_with((string) $p["user_name"], "rzp_test_")));
+echo (!$real ? "ok" : "bad") . " Only the Dummy processor, or Razorpay in test mode, is active\n";
 $vc = \Civi\Api4\Job::get(FALSE)->addWhere("api_action", "=", "version_check")->addWhere("is_active", "=", TRUE)->execute()->count();
 echo ($vc === 0 ? "ok" : "bad") . " CiviCRM version pingback is off\n";
 $news = \Civi\Api4\Dashboard::get(FALSE)->addWhere("name", "=", "blog")->addWhere("is_active", "=", TRUE)->execute()->count();
@@ -55,7 +57,7 @@ for c in json.load(sys.stdin):
 if not bad: print("  ok    no other errors")
 sys.exit(bad)' || fail=1
 
-echo "4. Compared with production (local/production-snapshot.json)"
+echo "4. Compared with production (production-snapshot.json, in the private configuration folder)"
 cmp=$(run cv scr local/scripts/local-compare-production.php 2>&1 | grep -E "^(ok|FAIL|gap|Snapshot) ")
 echo "$cmp" | sed 's/^/  /'
 echo "$cmp" | grep -q "^FAIL" && fail=1

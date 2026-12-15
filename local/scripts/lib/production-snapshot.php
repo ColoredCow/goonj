@@ -2,9 +2,26 @@
 if (PHP_SAPI !== 'cli') {
   exit;
 }
+
+/**
+ * Production's configuration is not kept in this public repo. ColoredCow keeps it
+ * privately; docker-compose mounts the folder GOONJ_CONFIG_DIR names (local/.env)
+ * at /var/www/html/local-config. See local/README.md.
+ */
+function goonj_local_config_file(string $name = 'production-snapshot.json'): string {
+  return '/var/www/html/local-config/' . $name;
+}
+
+function goonj_local_snapshot(): array {
+  $file = goonj_local_config_file();
+  if (!is_file($file)) {
+    throw new Exception("Production's configuration not found at $file: set GOONJ_CONFIG_DIR in local/.env (local/README.md).");
+  }
+  return json_decode(file_get_contents($file), TRUE);
+}
 /**
  * The snapshot of production's configuration that local copies apply
- * (local/production-snapshot.json). Shared by export-configuration.php, which
+ * (production-snapshot.json in the private configuration folder). Shared by export-configuration.php, which
  * writes it, and local-apply-snapshot.php, which applies it.
  */
 
@@ -136,11 +153,40 @@ function goonj_production_snapshot(): array {
     }
   }
 
+  // WordPress roles and their capabilities (CiviCRM's permissions on WordPress).
+  $wpRoles = [];
+  foreach (wp_roles()->roles as $name => $role) {
+    $caps = array_keys(array_filter($role['capabilities']));
+    sort($caps);
+    $wpRoles[$name] = ['label' => $role['name'], 'caps' => $caps];
+  }
+  ksort($wpRoles);
+
   return [
     'exported' => date('Y-m-d'),
     'note' => 'Production configuration applied only on local copies. Written by local/scripts/export-configuration.php; see local/README.md.',
     'settings' => $settings,
     'records' => $records,
     'counts' => $counts,
+    'wordpress_roles' => ['exported' => date('Y-m-d'), 'roles' => $wpRoles],
   ];
+}
+
+/**
+ * Production refers to custom fields by id (`custom_123`, in profiles and in
+ * receipt templates); this copy's ids differ. A field's column name ends with the
+ * id it was made with on production (`some_field_123`), so that suffix finds
+ * the local field. Ids with no local field are left as they are.
+ */
+function goonj_local_custom_ids(string $text): string {
+  static $map = NULL;
+  if ($map === NULL) {
+    $map = [];
+    foreach (\Civi\Api4\CustomField::get(FALSE)->addSelect('id', 'column_name')->execute() as $field) {
+      if (preg_match('/_(\d+)$/', $field['column_name'], $m)) {
+        $map[$m[1]] = $field['id'];
+      }
+    }
+  }
+  return preg_replace_callback('/\bcustom_(\d+)\b/', fn($m) => 'custom_' . ($map[$m[1]] ?? $m[1]), $text);
 }

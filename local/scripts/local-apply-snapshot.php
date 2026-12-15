@@ -3,7 +3,7 @@ if (PHP_SAPI !== 'cli') {
   exit;
 }
 /**
- * Local copies only: applies local/production-snapshot.json, production's settings
+ * Local copies only: applies production-snapshot.json (the private configuration folder), production's settings
  * and other configuration that isn't kept as managed entities. Run by local/setup.sh:
  *   cv scr local/scripts/local-apply-snapshot.php
  */
@@ -12,17 +12,36 @@ if (!getenv('GOONJ_LOCAL')) {
 }
 require_once __DIR__ . '/lib/production-snapshot.php';
 
-$file = dirname(__DIR__, 2) . '/local/production-snapshot.json';
-$snapshot = json_decode(file_get_contents($file), TRUE);
+$snapshot = goonj_local_snapshot();
 
 // Through the Setting API, which stores list settings in CiviCRM's own format.
 $values = array_filter($snapshot['settings'], fn($name) => !goonj_snapshot_skipped_setting($name), ARRAY_FILTER_USE_KEY);
 \Civi\Api4\Setting::set(FALSE)->setValues($values)->execute();
 $settings = count($values);
 
+// WordPress roles and their capabilities, exactly as production has them.
+// CiviCRM's permissions on WordPress are these capabilities.
+$roles = 0;
+foreach ($snapshot['wordpress_roles']['roles'] ?? [] as $name => $role) {
+  $wpRole = get_role($name) ?: add_role($name, $role['label']);
+  foreach (array_keys($wpRole->capabilities) as $cap) {
+    if (!in_array($cap, $role['caps'], TRUE)) {
+      $wpRole->remove_cap($cap);
+    }
+  }
+  foreach ($role['caps'] as $cap) {
+    $wpRole->add_cap($cap);
+  }
+  $roles++;
+}
+
 $applied = [];
 foreach ($snapshot['records'] as $record) {
   $values = $record['values'];
+  if ($record['entity'] === 'MessageTemplate') {
+    // Production's field ids, as this copy's (goonj_local_custom_ids).
+    $values = array_map(fn($v) => is_string($v) ? goonj_local_custom_ids($v) : $v, $values);
+  }
   switch ($record['entity']) {
     case 'Domain':
       \Civi\Api4\Domain::update(FALSE)->addWhere('id', '=', CRM_Core_Config::domainID())->setValues($values)->execute();
@@ -53,7 +72,7 @@ foreach ($snapshot['records'] as $record) {
   }
   $applied[$record['entity']] = ($applied[$record['entity']] ?? 0) + 1;
 }
-echo "Production snapshot of {$snapshot['exported']}: $settings settings";
+echo "Production snapshot of {$snapshot['exported']}: $settings settings, $roles WordPress roles";
 foreach ($applied as $entity => $n) {
   echo ", $n $entity";
 }

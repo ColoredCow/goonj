@@ -1,10 +1,12 @@
 # A local copy of the Goonj CRM
 
-One command gives you a working copy of the CRM on your machine: WordPress, CiviCRM, Goonj's extensions and Goonj's configuration, with made-up people and donations. Nothing in it reaches a real person or a real service.
+One command gives you a working copy of the CRM on your machine: WordPress, CiviCRM, Goonj's extensions and Goonj's configuration, with made-up people and donations. Nothing in it reaches a real person or a real service; the one exception you can turn on is Razorpay's test mode (Payments, below).
 
 ## Start it
 
 You need Docker Desktop, and the repo in a folder Docker Desktop shares (Settings → Resources → File sharing; on ColoredCow Macs that is `~/Projects`). In a brain, the brain's `make setup` puts it at `code/goonj`.
+
+First, tell the copy where production's configuration is. It is not in this public repo: ColoredCow keeps it privately, and its engineers know where. Copy `local/env.example` to `local/.env` (git ignores it) and set `GOONJ_CONFIG_DIR` to that folder. Without it, `bin/local-up` stops and says so.
 
 ```bash
 bin/local-up
@@ -14,7 +16,7 @@ The first run takes about 4 minutes. After that, `bin/local-up` starts it and ap
 
 | What | Where |
 |---|---|
-| The CRM | http://localhost:8080: sign in as admin / admin, and it opens CiviCRM |
+| The CRM | http://localhost:8080: sign in as admin / admin, and it opens CiviCRM. To see it as one of Goonj's roles, sign in with that role's name as both user name and password, for example the role `account_team` signs in as `account_team` / `account_team` |
 | Every email it sends | http://localhost:8025 (Mailpit) |
 | Every WhatsApp and PAN call | `local/stubs/calls.log` |
 
@@ -46,8 +48,8 @@ The Playwright tests in `playwright/e2e/` don't run here yet. They open staging'
 |---|---|
 | Code | This repo, on the branch you have checked out |
 | Server | `local/Dockerfile`: PHP 8.3 and Apache, production's PHP limits, WP-CLI and `cv`. MariaDB 10.11, as on production |
-| Configuration | `local/civicrm-extension/` and `local/production-snapshot.json`: production's, applied on this copy only (see below) |
-| Data | `local/scripts/local-test-data.php`: made-up people (`@goonj.test`, phones starting 90000) and their donations, never a copy of a real site |
+| Configuration | Production's, from the private folder `GOONJ_CONFIG_DIR` names, applied on this copy only (see below). The repo holds only the scripts that apply it |
+| Data | `local/scripts/local-test-data.php`: made-up people (`@goonj.test`, phones starting 90000) and their donations, and one login per production role, never a copy of a real site |
 | Settings outside the database | `local/wp-config.local.php`, copied to `wp-config.php` on the first run. Every value in it is a placeholder or a stand-in address; no real secret belongs in it |
 | Uploaded files | None. Receipt PDFs made here go to `wp-content/uploads/` and stay there |
 
@@ -59,7 +61,7 @@ The Playwright tests in `playwright/e2e/` don't run here yet. They open staging'
 | Surepass (PAN checks) | The same stand-in, at `http://stubs/surepass/pan`. A PAN ending in **Z** comes back "not verified"; any other is verified |
 | CiviCRM email | SMTP to Mailpit |
 | WordPress email | PHP's mail to Mailpit |
-| Payments | CiviCRM's Dummy processor. No Razorpay processor is set up |
+| Payments | CiviCRM's Dummy processor. Or, with Razorpay **test** keys in `local/.env` (copy `local/env.example`), Razorpay in test mode: donors go through Razorpay's test checkout, and `bin/local-razorpay-notify` then delivers Razorpay's payment notifications, which complete the donation and send its receipts. Live keys are refused |
 | Sentry | Not configured |
 | civicrm.org | The version check, the extensions feed and the News dashlet are off |
 | wordpress.org and other sites | WordPress refuses any web request outside this machine, except to the stand-ins, and its auto-updater is off |
@@ -70,13 +72,13 @@ The plugins that call out (Wordfence, WP Mail SMTP, WP Sentry) stay off.
 
 Nothing in `local/` or `bin/` runs on staging or production. The deploy copies these files to the servers, but no workflow, extension or page there loads them, and their PHP files refuse to run outside this copy.
 
-Goonj's custom fields and types are in `local/civicrm-extension/goonj_local_config/managed/`, as CiviCRM managed entities:
+Production's configuration is never kept in this public repo. Docker mounts the private folder `GOONJ_CONFIG_DIR` names into this copy only. It holds `production-snapshot.json` (below) and `managed/`, Goonj's custom fields and types as CiviCRM managed entities:
 
 - `01-entity-types/`: the ECK entity types;
 - `02-sub-types/`: the contact types and the activity, event and ECK sub-types the custom groups hang off;
 - `03-custom-groups/`: one file per custom group, with its fields and option lists.
 
-They form a small CiviCRM extension, `goonj_local_config`. Docker mounts it into `wp-content/civi-extensions/` inside this copy only; in the repo it sits outside that folder, so staging and production never see it.
+`managed/` is mounted into a small CiviCRM extension, `goonj_local_config` (`local/civicrm-extension/`, empty in the repo). Docker mounts it into `wp-content/civi-extensions/` inside this copy only; in the repo it sits outside that folder, so staging and production never see it.
 
 **When Goonj changes configuration on production,** refresh the copy's files. Run this on production; it only reads the database:
 
@@ -84,7 +86,7 @@ They form a small CiviCRM extension, `goonj_local_config`. Docker mounts it into
 cv scr local/scripts/export-configuration.php /tmp/goonj-config
 ```
 
-It writes the same paths as the repo: `local/civicrm-extension/goonj_local_config/managed/` and `local/production-snapshot.json`. Copy them over the repo's in a branch and open a pull request. The diff shows what changed.
+It writes `managed/` and `production-snapshot.json` to that folder. Copy them into the private configuration folder, never into this repo.
 
 The invoice counter (`invoice_sequence`) is deliberately not in code: it is a live counter, and syncing it would reset production's invoice numbers. The test-data script seeds a local one.
 
@@ -92,9 +94,9 @@ Two of production's text fields are 10,000 characters long: `Individual_fields.W
 
 ## Production's snapshot
 
-Some of Goonj's configuration can't be kept as managed entities: the site settings (currency, country, date formats, invoice settings, which fields screens show) and records CiviCRM ships and Goonj then edited (the receipt message templates, financial types, payment methods, PDF formats, "from" addresses, the organisation's name and address).
+Some of Goonj's configuration can't be kept as managed entities: the site settings (currency, country, date formats, invoice settings, which fields screens show) records CiviCRM ships and Goonj then edited (the receipt message templates, financial types, payment methods, PDF formats, "from" addresses, the organisation's name and address), and WordPress's roles with their permissions (on WordPress, CiviCRM's permissions are role capabilities). Production's contribution pages, with their price sets and profiles, are made by `local/scripts/local-apply-contribution-pages.php`; on this copy they take payments with the Dummy processor, and link to a campaign only when this copy has one of that name.
 
-`local/production-snapshot.json` holds production's copy of these. `local/setup.sh` applies it on a local copy only; staging and production never read it. It leaves out secrets, server paths and URLs, and a few run-time values. PAN numbers in templates are masked as `XXXXX0000X`, since this repo is public.
+`production-snapshot.json`, in the private folder, holds production's copy of these. `local/setup.sh` applies it on a local copy only; staging and production never read it. It leaves out secrets, server paths and URLs, and a few run-time values. PAN numbers in templates are masked as `XXXXX0000X`, since this repo is public.
 
 The snapshot also records how many of each kind of configuration production has. `bin/local-check` compares the copy with it:
 
@@ -107,8 +109,7 @@ The export script above refreshes it. A stale snapshot shows as FAIL lines once 
 
 These are listed so nobody assumes they work. Each is added when work needs it.
 
-- **Razorpay:** a stand-in for its webhooks, so a paid contribution can be played through locally.
-- **Saved searches, SearchKit displays, forms (Afform), menus, message templates and contribution pages:** they are still kept only in production's database.
+- **Saved searches, SearchKit displays, forms (Afform), menus, and message templates other than the receipts:** they are still kept only in production's database.
 - **WordPress pages and users:** what the Playwright tests and the public forms open.
 - **Scheduled jobs:** no cron runs here. Run one by hand with `cv api3 Job.<name>`.
 - **Posters:** Node and Puppeteer, for event posters.

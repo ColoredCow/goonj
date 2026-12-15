@@ -61,3 +61,25 @@ foreach ($people as [$first, $phone, $amounts, $alreadySent]) {
   }
 }
 echo "Test people: " . count($people) . ", monetary contributions: $given\n";
+
+// One made-up login per production role, to see the CRM as each role does.
+// User name and password are both the role's name; email <role>@goonj.test.
+require_once __DIR__ . '/lib/production-snapshot.php';
+$snapshot = goonj_local_snapshot();
+$logins = 0;
+foreach (array_keys($snapshot['wordpress_roles']['roles'] ?? []) as $role) {
+  if (!get_role($role) || username_exists($role)) {
+    continue;
+  }
+  $userId = wp_insert_user([
+    'user_login' => $role,
+    'user_pass' => $role,
+    'user_email' => "$role@goonj.test",
+    'display_name' => "Test $role",
+    'role' => $role,
+  ]);
+  if (!is_wp_error($userId)) {
+    $logins++;
+  }
+}
+echo "Test logins: $logins, one per role\n";

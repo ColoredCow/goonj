@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Local copies only: deliver Razorpay TEST payments to the local copy as Razorpay's
+# notifications, which complete the donation and send its receipts: bin/local-razorpay-notify
+# Needs Razorpay test keys in local/.env (see local/env.example).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+run() { docker compose -f local/docker-compose.yml exec -T -u www-data -e HOME=/tmp web "$@"; }
+run cv scr local/scripts/local-razorpay-test.php 2>&1 | grep -v Deprecation
+run cv scr local/scripts/local-razorpay-notify.php 2>&1 | grep -v Deprecation
