@@ -72,7 +72,7 @@ The plugins that call out (Wordfence, WP Mail SMTP, WP Sentry) stay off.
 
 Nothing in `local/` or `bin/` runs on staging or production. The deploy copies these files to the servers, but no workflow, extension or page there loads them, and their PHP files refuse to run outside this copy.
 
-Production's configuration is never kept in this public repo. Docker mounts the private folder `GOONJ_CONFIG_DIR` names into this copy only. It holds `production-snapshot.json` (below), `production-backoffice.json` (production's menus, saved searches and their displays, Goonj's own forms, groups without members, and access rules, applied by `local/scripts/local-apply-backoffice.php`) and `managed/`, Goonj's custom fields and types as CiviCRM managed entities:
+Production's configuration is never kept in this public repo. Docker mounts the private folder `GOONJ_CONFIG_DIR` names into this copy only. It holds `production-snapshot.json` (below), `production-backoffice.json` (production's menus, saved searches and their displays, Goonj's own forms, groups without members, and access rules, applied by `local/scripts/local-apply-backoffice.php`), `production-cities.json` (the cities each state offers in the forms, applied by `local/scripts/local-apply-cities.php`) and `managed/`, Goonj's custom fields and types as CiviCRM managed entities:
 
 - `01-entity-types/`: the ECK entity types;
 - `02-sub-types/`: the contact types and the activity, event and ECK sub-types the custom groups hang off;
