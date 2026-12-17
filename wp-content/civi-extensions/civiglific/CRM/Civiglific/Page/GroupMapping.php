@@ -49,7 +49,7 @@ class CRM_Civiglific_Page_GroupMapping extends CRM_Core_Page {
   /**
    *
    */
-  protected function fetchGlificGroups($token) {
+  protected function fetchGlificGroups($token, $isRetry = FALSE) {
     $url = rtrim(CIVICRM_GLIFIC_API_BASE_URL, '/') . '/api/';
     $client = new Client();
 
@@ -68,6 +68,15 @@ class CRM_Civiglific_Page_GroupMapping extends CRM_Core_Page {
       return $data['data']['groups'] ?? [];
     }
     catch (RequestException $e) {
+      // 401: the stored token has expired or was replaced by a renewal. Get a
+      // fresh token and load the groups once more.
+      if (!$isRetry && $e->hasResponse() && $e->getResponse()->getStatusCode() === 401) {
+        GlificHelper::invalidateAccessToken($token);
+        $newToken = GlificHelper::getToken();
+        if ($newToken) {
+          return $this->fetchGlificGroups($newToken, TRUE);
+        }
+      }
       CRM_Core_Error::debug_log_message('Glific API HTTP error: ' . $e->getMessage());
       return [];
     }
