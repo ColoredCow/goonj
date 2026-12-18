@@ -26,6 +26,17 @@ class WhatsAppReceipt extends Generic\AbstractEntity {
   }
 
   /**
+   * Starts sending receipts for these contributions in the background.
+   *
+   * @param bool $checkPermissions
+   * @return Action\WhatsAppReceipt\Start
+   */
+  public static function start($checkPermissions = TRUE) {
+    return (new Action\WhatsAppReceipt\Start(static::getEntityName(), __FUNCTION__))
+      ->setCheckPermissions($checkPermissions);
+  }
+
+  /**
    * @param bool $checkPermissions
    * @return Generic\BasicGetFieldsAction
    */

@@ -24,3 +24,10 @@ check_same(['send', 'send', 'not_completed', 'already_sent', 'has_email', 'no_ph
 check_same(['send', 'send', 'skipped', 'skipped', 'skipped', 'failed', 'failed'], array_column($rows, 'outcome'), 'outcomes');
 check_same([], stub_calls_since($off), 'no Glific call');
 check_same($before, array_map('contribution_row', $ids), 'nothing changed');
+check_same(['', '', 'Contribution is not Completed', 'WhatsApp receipt already sent', 'Contact has an email address (the receipt goes by email instead)', 'No phone number on the contact', 'The contribution has no receipt number'], array_column($rows, 'reason_text'), 'each reason in the dialog\'s words');
+
+// The dialog's module is loaded with SearchKit's actions.
+$angular = \Civi::service('angular');
+check(isset($angular->getModules()['crmWhatsAppReceipt']), 'the dialog\'s Angular module is registered');
+check(in_array('crmWhatsAppReceipt', $angular->getModules()['crmSearchTasks']['requires'], TRUE), 'SearchKit\'s actions load the dialog');
+check(isset($angular->getPartials('crmWhatsAppReceipt')['~/crmWhatsAppReceipt/whatsAppReceiptTask.html']), 'the dialog\'s template is served');

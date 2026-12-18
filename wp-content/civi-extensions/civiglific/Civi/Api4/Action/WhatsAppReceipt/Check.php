@@ -13,7 +13,8 @@ use Civi\WhatsAppReceipt\Result as ReceiptResult;
  *
  * For the confirmation before a bulk send. Calls no one and changes nothing.
  * Each row: id, result ('send' or a result code), outcome ('send', 'skipped' or
- * 'failed'). A contribution that no longer exists is an error.
+ * 'failed'), and reason_text, the reason in the words the dialog shows (empty
+ * for 'send'). A contribution that no longer exists is an error.
  */
 class Check extends AbstractAction {
 
@@ -34,6 +35,7 @@ class Check extends AbstractAction {
         'id' => $id,
         'result' => $code ?? 'send',
         'outcome' => $code === NULL ? 'send' : ReceiptResult::outcome($code),
+        'reason_text' => $code === NULL ? '' : ReceiptResult::text($code),
       ];
     }
   }

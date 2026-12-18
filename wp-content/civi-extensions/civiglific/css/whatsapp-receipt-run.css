@@ -1,0 +1,17 @@
+/* A WhatsApp receipt run's page: colours read from the CRM's own screens (The Island theme). */
+.crm-whatsapp-receipt-run .wr-meta { margin: 0 0 16px; }
+.crm-whatsapp-receipt-run .wr-sep { margin: 0 10px; color: #8c8f94; }
+.crm-whatsapp-receipt-run .wr-progress-box p { margin: 0; }
+.crm-whatsapp-receipt-run .wr-progress { height: 21px; margin: 12px 0; background: #fff; border-radius: 2px; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .1); overflow: hidden; }
+.crm-whatsapp-receipt-run .wr-bar { height: 100%; background-color: #0071bd; background-image: linear-gradient(45deg, rgba(255, 255, 255, .15) 25%, transparent 25%, transparent 50%, rgba(255, 255, 255, .15) 50%, rgba(255, 255, 255, .15) 75%, transparent 75%, transparent); background-size: 40px 40px; }
+.crm-whatsapp-receipt-run .wr-tiles { display: flex; gap: 12px; margin: 4px 0 6px; }
+.crm-whatsapp-receipt-run .wr-tile { flex: 1; border: 1px solid; border-radius: 2px; padding: 10px 16px; }
+.crm-whatsapp-receipt-run .wr-v { font-size: 28px; font-weight: 600; line-height: 1.2; }
+.crm-whatsapp-receipt-run .wr-sent { background: #bcecd1; border-color: #44cb7e; }
+.crm-whatsapp-receipt-run .wr-skipped { background: #f3f6f7; border-color: #d3dee2; }
+.crm-whatsapp-receipt-run .wr-failed { background: #ecb0be; border-color: #cf3458; }
+.crm-whatsapp-receipt-run .wr-group { margin: 20px 0 2px; }
+.crm-whatsapp-receipt-run .wr-mk-failed { color: #cc1818; }
+.crm-whatsapp-receipt-run .wr-mk-skipped { color: #8c8f94; }
+.crm-whatsapp-receipt-run .wr-group-sub { margin: 0 0 8px; }
+.crm-whatsapp-receipt-run .right { text-align: right; white-space: nowrap; }

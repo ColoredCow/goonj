@@ -1,0 +1,45 @@
+<div id="bootstrap-theme" crm-dialog="crmSearchTask">
+  <form name="crmWhatsAppReceiptTaskForm" ng-controller="crmWhatsAppReceiptTask as $ctrl">
+    <div class="alert alert-info">
+      <i class="crm-i fa-info-circle" role="img" aria-hidden="true"></i>
+      {{:: ts('Number of selected contributions: %1', {1: $ctrl.ids.length}) }}
+    </div>
+    <div ng-if="$ctrl.testMode" class="alert alert-warning">
+      <i class="crm-i fa-flask" role="img" aria-hidden="true"></i>
+      {{:: ts('This site sends WhatsApp messages only to the numbers set for testing. Receipts for other numbers are marked sent, but nothing is sent.') }}
+    </div>
+    <p ng-if="$ctrl.state === 'checking'"><i class="crm-i fa-spinner fa-spin" role="img" aria-hidden="true"></i> {{:: ts('Checking the selected contributions...') }}</p>
+    <div ng-if="$ctrl.state === 'error'" class="alert alert-danger">{{ $ctrl.error }}</div>
+    <div ng-if="$ctrl.state === 'confirm' || $ctrl.state === 'starting'">
+      <p><strong>{{ ts('Send %count receipt on WhatsApp?', {plural: 'Send %count receipts on WhatsApp?', count: $ctrl.toSend}) }}</strong></p>
+      <table class="table crm-whatsapp-receipt-counts">
+        <tbody>
+          <tr class="active">
+            <th><i class="crm-i fa-check-circle text-success" role="img" aria-hidden="true"></i> {{:: ts('Will be sent') }}</th>
+            <th class="text-right">{{ $ctrl.toSend }}</th>
+          </tr>
+          <tr ng-if-start="$ctrl.groups.skipped.count" class="active">
+            <th><i class="crm-i fa-minus-circle text-muted" role="img" aria-hidden="true"></i> {{:: ts('Will be skipped') }}</th>
+            <th class="text-right">{{ $ctrl.groups.skipped.count }}</th>
+          </tr>
+          <tr ng-repeat="reason in $ctrl.groups.skipped.reasons" ng-if-end>
+            <td style="padding-left: 40px">{{ reason.text }}</td>
+            <td class="text-right">{{ reason.count }}</td>
+          </tr>
+          <tr ng-if-start="$ctrl.groups.failed.count" class="active">
+            <th><i class="crm-i fa-exclamation-circle text-danger" role="img" aria-hidden="true"></i> {{:: ts("Can't be sent, will show as failed") }}</th>
+            <th class="text-right">{{ $ctrl.groups.failed.count }}</th>
+          </tr>
+          <tr ng-repeat="reason in $ctrl.groups.failed.reasons" ng-if-end>
+            <td style="padding-left: 40px">{{ reason.text }}</td>
+            <td class="text-right">{{ reason.count }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <hr>
+      <p class="help-block">{{:: ts('Each contribution is checked again just before its receipt is sent, so the summary at the end can differ slightly from these counts.') }}</p>
+    </div>
+    <crm-dialog-button text="$ctrl.yesText()" icons="{primary: $ctrl.state === 'starting' ? 'fa-spin fa-spinner' : 'fa-check'}" on-click="$ctrl.send()" disabled="$ctrl.state !== 'confirm' || !$ctrl.toSend"></crm-dialog-button>
+    <crm-dialog-button text="ts('Cancel')" icons="{primary: 'fa-times'}" on-click="$ctrl.cancel()" disabled="$ctrl.state === 'starting'"></crm-dialog-button>
+  </form>
+</div>

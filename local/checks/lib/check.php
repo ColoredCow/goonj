@@ -299,3 +299,48 @@ function search_task_names(string $savedSearch, string $display): array {
   }
   return array_column((array) $tasks, 'name');
 }
+
+/**
+ * Deletes a WhatsApp receipt run (its UserJob and queue) when the check ends.
+ */
+function fixture_run_cleanup(int $userJobId): void {
+  check_on_end(function () use ($userJobId) {
+    if (getenv('KEEP_FIXTURES') === '1') {
+      return;
+    }
+    $queue = "whatsapp_receipt_$userJobId";
+    \Civi\Api4\UserJob::delete(FALSE)->addWhere('id', '=', $userJobId)->execute();
+    \Civi\Api4\Queue::delete(FALSE)->addWhere('name', '=', $queue)->execute();
+    CRM_Core_DAO::executeQuery('DELETE FROM civicrm_queue_item WHERE queue_name = %1', [1 => [$queue, 'String']]);
+  });
+}
+
+/**
+ * The number of WhatsApp receipt runs on the copy.
+ */
+function whatsapp_run_count(): int {
+  return \Civi\Api4\UserJob::get(FALSE)->addWhere('job_type', '=', 'whatsapp_receipt')->selectRowCount()->execute()->rowCount;
+}
+
+/**
+ * The HTML a CiviCRM page class renders for these request values.
+ */
+function render_page(string $class, array $request): string {
+  foreach ($request as $key => $value) {
+    $_GET[$key] = $_REQUEST[$key] = $value;
+  }
+  $page = new $class();
+  ob_start();
+  try {
+    $page->run();
+    $smarty = CRM_Core_Smarty::singleton();
+    $html = ob_get_contents() . $smarty->fetch($page->getTemplateFileName());
+  }
+  finally {
+    ob_end_clean();
+    foreach ($request as $key => $value) {
+      unset($_GET[$key], $_REQUEST[$key]);
+    }
+  }
+  return $html;
+}

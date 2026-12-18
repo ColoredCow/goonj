@@ -93,9 +93,20 @@ A check starts with `require_once` of `local/checks/lib/check.php`, which refuse
 - `check($ok, $what)` and `check_same($expected, $actual, $what)`: a check fails at the first one that doesn't hold;
 - made-up fixtures: `fixture_donor($phone, $email)`, `fixture_add_phone($contactId, $phone)` and `fixture_contribution($contactId, $values, $sendFlag)`. Everything a check makes is deleted when it ends; `KEEP_FIXTURES=1 bin/local-run-checks …` keeps it, to look at on screen;
 - the stand-ins' calls: `stub_offset()` before, then `stub_calls_since($offset)` or `stub_graphql_calls_since($offset, 'createAndSendMessage')`; `stub_refuse_login(TRUE)` (undone when the check ends);
-- CiviCRM's log: `civicrm_log_contains($text)`, for what was written since the check started.
+- CiviCRM's log: `civicrm_log_contains($text)`, for what was written since the check started;
+- runs of a background job: `fixture_run_cleanup($userJobId)` deletes a WhatsApp receipt run and its queue when the check ends; `render_page($class, $request)` gives the HTML a CiviCRM page renders.
 
 Use made-up data only, as everywhere in this copy.
+
+### Background queues
+
+This copy runs no coworker, so a background job started here waits until you run its queue. A bulk WhatsApp receipt run (issue 389) is sent with:
+
+```bash
+docker compose -f local/docker-compose.yml exec -T -u www-data web cv api4 Queue.run queue=whatsapp_receipt_<id> maxRequests=-1
+```
+
+`<id>` is the run's id, in its page's address. A check that starts a run runs its queue itself.
 
 ## Production's configuration, on this copy only
 
