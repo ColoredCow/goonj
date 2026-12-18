@@ -32,3 +32,7 @@ jobs:
             git fetch --prune origin dev
             git reset --hard origin/dev
 
+            # Clear CiviCRM's caches: rebuilds menus and reconciles managed entities,
+            # so configuration shipped with the code is applied.
+            cv flush
+
