@@ -47,3 +47,4 @@ $days = (strtotime($job['expires_date']) - time()) / 86400;
 check($days > 6 && $days < 8, "kept for a week (expires in $days days)");
 check(CRM_Core_Permission::checkMenuItem(CRM_Core_Menu::get('civicrm/whatsapp-receipts/run')), 'the run page opens for this role');
 check(in_array($jobId, array_column(BulkRun::recentRuns(), 'id'), TRUE), 'the run is in the week\'s runs');
+check_same('civicrm/whatsapp-receipts/run', CRM_Core_Menu::get('civicrm/whatsapp-receipts/run')['path'] ?? NULL, 'the run page\'s route exists');

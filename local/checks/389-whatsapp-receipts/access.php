@@ -10,6 +10,7 @@ foreach ([
   ['Contributions_Summary_Report', 'Contributions_Summary_Report'],
   ['Contributions_Summary_Report', 'Contributions_Summary_Report_Table_2'],
   ['Cash_Cheque_Contributions_Summary_Report', 'Cash_Cheque_Contributions_Summary_Report'],
+  ['Contributions_whose_contacts_have_no_email', 'Contributions_whose_contacts_have_no_email_Table'],
 ] as [$search, $display]) {
   check(in_array('whatsapp_receipt', search_task_names($search, $display), TRUE), "the action is on $search ($display)");
 }

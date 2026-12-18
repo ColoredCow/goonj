@@ -19,5 +19,5 @@ check($refused, 'WhatsAppReceipt.start is refused');
 check_same($before, whatsapp_run_count(), 'no run made');
 check_same([], stub_calls_since($off), 'no Glific call');
 $route = CRM_Core_Menu::get('civicrm/whatsapp-receipts/run');
-check($route !== NULL, 'the run page\'s route exists');
+check(($route['path'] ?? NULL) === 'civicrm/whatsapp-receipts/run', 'the run page\'s route exists');
 check(!CRM_Core_Permission::checkMenuItem($route), 'the run page doesn\'t open for this role');

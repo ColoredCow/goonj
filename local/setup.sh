@@ -52,6 +52,8 @@ run cv ext:enable de.systopia.eck de.systopia.xcm org.civicoop.civirules org.civ
 run cv ext:enable com.coloredcow.civirazorpay civiglific goonjcustom
 # Production's configuration: an extension mounted only into this copy (local/README.md).
 run cv ext:enable goonj_local_config
+# The configuration deployed with the code, when local/.env names its folder (README).
+if run test -f wp-content/civi-extensions/goonj_config/info.xml; then run cv ext:enable goonj_config; fi
 
 echo "Configuration from code (managed entities)..."
 run cv flush

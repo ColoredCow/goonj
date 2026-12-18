@@ -120,6 +120,8 @@ Production's configuration is never kept in this public repo. Docker mounts the 
 
 `managed/` is mounted into a small CiviCRM extension, `goonj_local_config` (`local/civicrm-extension/`, empty in the repo). Docker mounts it into `wp-content/civi-extensions/` inside this copy only; in the repo it sits outside that folder, so staging and production never see it.
 
+**Configuration ColoredCow deploys with the code** (searches, forms and menu entries that a feature needs) is a second private extension, `goonj_config`. `GOONJ_CONFIG_EXTENSION_DIR` in `local/.env` names its folder (`local/env.example`); the copy mounts it at `wp-content/civi-extensions/goonj_config` and enables it on setup and on every later `bin/local-up`. Without it, an empty folder is mounted (`local/civicrm-extension/none/`) and the copy runs without that configuration.
+
 **When Goonj changes configuration on production,** refresh the copy's files. Run this on production; it only reads the database:
 
 ```bash
