@@ -1,0 +1,233 @@
+<?php
+/**
+ * What every check on a local copy uses: assertions, made-up fixtures, and
+ * readers for the stand-ins' calls and CiviCRM's log. Run by bin/local-run-checks;
+ * see local/README.md, "Checks".
+ *
+ * Fixtures are made-up people only (first name a random word, last name "Test",
+ * email @goonj.test, phones starting 90000). Whatever a check makes is deleted
+ * when it ends, unless KEEP_FIXTURES=1.
+ */
+if (!getenv('GOONJ_LOCAL')) {
+  throw new Exception('Local copies only: GOONJ_LOCAL is not set.');
+}
+
+/**
+ * A check that didn't hold.
+ */
+class CheckFailed extends Exception {}
+
+function check(bool $ok, string $what): void {
+  if (!$ok) {
+    throw new CheckFailed($what);
+  }
+}
+
+function check_same(mixed $expected, mixed $actual, string $what): void {
+  if ($expected !== $actual) {
+    throw new CheckFailed(sprintf('%s: expected %s, got %s', $what, check_export($expected), check_export($actual)));
+  }
+}
+
+function check_export(mixed $value): string {
+  return is_string($value) ? '"' . $value . '"' : json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+}
+
+/**
+ * Everything this run made, deleted at shutdown.
+ */
+function check_fixtures(): object {
+  static $made;
+  if (!$made) {
+    $made = (object) ['contacts' => [], 'contributions' => [], 'files' => [], 'cleanups' => []];
+    register_shutdown_function('check_cleanup');
+  }
+  return $made;
+}
+
+function check_cleanup(): void {
+  $made = check_fixtures();
+  foreach (array_reverse($made->cleanups) as $cleanup) {
+    try {
+      $cleanup();
+    }
+    catch (Throwable $e) {
+      fwrite(STDERR, 'Clean-up: ' . $e->getMessage() . "\n");
+    }
+  }
+  if (getenv('KEEP_FIXTURES') === '1') {
+    return;
+  }
+  try {
+    if ($made->contributions) {
+      \Civi\Api4\Contribution::delete(FALSE)->addWhere('id', 'IN', $made->contributions)->execute();
+    }
+    if ($made->contacts) {
+      \Civi\Api4\Contact::delete(FALSE)->setUseTrash(FALSE)->addWhere('id', 'IN', $made->contacts)->execute();
+    }
+  }
+  catch (Throwable $e) {
+    fwrite(STDERR, 'Fixture clean-up: ' . $e->getMessage() . "\n");
+  }
+  foreach ($made->contributions as $id) {
+    $made->files[] = rtrim(WP_CONTENT_DIR, '/') . CIVICRM_PERSIST_PDF_PATH . "receipt_{$id}.pdf";
+  }
+  foreach ($made->files as $file) {
+    if (is_file($file)) {
+      @unlink($file);
+    }
+  }
+}
+
+/**
+ * Run something when the check ends, failed or not, even with KEEP_FIXTURES.
+ */
+function check_on_end(callable $cleanup): void {
+  check_fixtures()->cleanups[] = $cleanup;
+}
+
+/**
+ * A made-up donor: an Individual "<word> Test", with a phone if given and an
+ * email <word>.<n>@goonj.test if $email.
+ */
+function fixture_donor(?string $phone, bool $email = FALSE): int {
+  $words = ['Amber', 'Banyan', 'Cedar', 'Delta', 'Ember', 'Fern', 'Garnet', 'Harbor', 'Indigo', 'Juniper', 'Kestrel', 'Lotus', 'Maple', 'Neem', 'Orchid', 'Peepal', 'Quartz', 'Rain', 'Saffron', 'Teak', 'Umber', 'Vetiver', 'Willow', 'Yarrow', 'Zinnia'];
+  $word = $words[array_rand($words)];
+  $create = \Civi\Api4\Contact::create(FALSE)
+    ->addValue('contact_type', 'Individual')
+    ->addValue('first_name', $word)
+    ->addValue('last_name', 'Test');
+  if ($email) {
+    $create->addValue('email_primary.email', strtolower($word) . '.' . random_int(10000, 99999) . '@goonj.test');
+  }
+  if ($phone !== NULL) {
+    $create->addValue('phone_primary.phone', $phone);
+  }
+  $id = $create->execute()->first()['id'];
+  check_fixtures()->contacts[] = $id;
+  return $id;
+}
+
+function fixture_add_phone(int $contactId, string $phone): void {
+  \Civi\Api4\Phone::create(FALSE)
+    ->addValue('contact_id', $contactId)
+    ->addValue('phone', $phone)
+    ->addValue('location_type_id:name', 'Home')
+    ->addValue('is_primary', TRUE)
+    ->execute();
+}
+
+/**
+ * A contribution: Completed, Donation, 500, Cash, now, not WhatsApp-sent, unless
+ * $values says otherwise. A Completed one gets a receipt number from the local
+ * counter, as on any save. $sendFlag ticks "Send Receipt via WhatsApp", which
+ * runs the single send as the contribution is saved, as on the real form.
+ */
+function fixture_contribution(int $contactId, array $values = [], bool $sendFlag = FALSE): int {
+  $values += [
+    'contribution_status_id:name' => 'Completed',
+    'financial_type_id:name' => 'Donation',
+    'total_amount' => 500,
+    'payment_instrument_id:name' => 'Cash',
+    'receive_date' => 'now',
+    'Contribution_Details.Is_WhatsApp_Message_Send' => FALSE,
+  ];
+  if ($sendFlag) {
+    $values['Contribution_Details.Send_Receipt_via_WhatsApp:name'] = 'Send_Receipt_via_WhatsApp';
+  }
+  $id = \Civi\Api4\Contribution::create(FALSE)
+    ->setValues($values + ['contact_id' => $contactId])
+    ->execute()->first()['id'];
+  check_fixtures()->contributions[] = $id;
+  return $id;
+}
+
+/**
+ * The stand-ins' call log, as the web container sees it.
+ */
+function stub_log_file(): string {
+  return dirname(__DIR__, 2) . '/stubs/calls.log';
+}
+
+/**
+ * Where the stand-ins' log ends now; pass it to stub_calls_since().
+ */
+function stub_offset(): int {
+  clearstatcache(TRUE, stub_log_file());
+  return is_file(stub_log_file()) ? filesize(stub_log_file()) : 0;
+}
+
+/**
+ * The calls the stand-ins recorded since $offset, decoded.
+ */
+function stub_calls_since(int $offset): array {
+  $file = stub_log_file();
+  if (!is_file($file)) {
+    return [];
+  }
+  $text = file_get_contents($file, FALSE, NULL, $offset);
+  $calls = [];
+  foreach (array_filter(explode("\n", (string) $text)) as $line) {
+    $calls[] = json_decode($line, TRUE);
+  }
+  return $calls;
+}
+
+/**
+ * The GraphQL calls of one operation (for example createAndSendMessage) since $offset.
+ */
+function stub_graphql_calls_since(int $offset, string $operation): array {
+  return array_values(array_filter(stub_calls_since($offset), function ($call) use ($operation) {
+    $query = is_array($call['body'] ?? NULL) ? ($call['body']['query'] ?? '') : '';
+    return (bool) preg_match('/\b' . preg_quote($operation, '/') . '\s*\(/', $query);
+  }));
+}
+
+/**
+ * Make the Glific stand-in refuse to log in (or stop refusing). Always undone when
+ * the check ends.
+ */
+function stub_refuse_login(bool $refuse): void {
+  $flag = dirname(__DIR__, 2) . '/stubs/refuse-login';
+  static $registered = FALSE;
+  if (!$registered) {
+    $registered = TRUE;
+    check_on_end(fn() => is_file($flag) && unlink($flag));
+  }
+  if ($refuse) {
+    touch($flag);
+  }
+  elseif (is_file($flag)) {
+    unlink($flag);
+  }
+}
+
+/**
+ * CiviCRM's log files, with how long each was when this check started.
+ */
+function civicrm_log_sizes(): array {
+  static $sizes;
+  if ($sizes === NULL) {
+    $sizes = [];
+    foreach (glob(CRM_Core_Config::singleton()->configAndLogDir . 'CiviCRM*.log') as $file) {
+      $sizes[$file] = filesize($file);
+    }
+  }
+  return $sizes;
+}
+
+/**
+ * Whether CiviCRM's log has $needle in what was written since this check started.
+ */
+function civicrm_log_contains(string $needle): bool {
+  $before = civicrm_log_sizes();
+  clearstatcache();
+  foreach (glob(CRM_Core_Config::singleton()->configAndLogDir . 'CiviCRM*.log') as $file) {
+    if (str_contains((string) file_get_contents($file, FALSE, NULL, $before[$file] ?? 0), $needle)) {
+      return TRUE;
+    }
+  }
+  return FALSE;
+}
+
+civicrm_log_sizes();
