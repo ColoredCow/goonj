@@ -285,3 +285,17 @@ function contribution_row(int $id): array {
     ->execute()->first();
   return $values ?? [];
 }
+
+/**
+ * The names of the actions a saved search display offers the signed-in user. A
+ * search the user may not open offers none.
+ */
+function search_task_names(string $savedSearch, string $display): array {
+  try {
+    $tasks = \Civi\Api4\SearchDisplay::getSearchTasks()->setSavedSearch($savedSearch)->setDisplay($display)->execute();
+  }
+  catch (\Civi\API\Exception\UnauthorizedException $e) {
+    return [];
+  }
+  return array_column((array) $tasks, 'name');
+}
