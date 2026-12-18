@@ -47,7 +47,8 @@ check(CRM_Core_Permission::checkMenuItem($route), 'the search\'s page opens for 
 // The form opens on Completed contributions whose receipt hasn't gone on WhatsApp,
 // counting a contribution whose "Is WhatsApp Message Send" was never set as not sent.
 $never = fixture_contribution(fixture_donor('9000038934'));
-CRM_Core_DAO::executeQuery('UPDATE civicrm_value_contribution__19 SET is_whatsapp_message_send_813 = NULL WHERE entity_id = %1', [1 => [$never, 'Integer']]);
+[$table, $column] = whatsapp_sent_column();
+CRM_Core_DAO::executeQuery("UPDATE `$table` SET `$column` = NULL WHERE entity_id = %1", [1 => [$never, 'Integer']]);
 $pending = fixture_contribution(fixture_donor('9000038935'), ['contribution_status_id:name' => 'Pending']);
 $form = \Civi\Api4\Afform::get(FALSE)->addWhere('name', '=', 'afsearchContributionsWhoseContactsHaveNoEmail')->setLayoutFormat('deep')->execute()->single();
 check_same('civicrm/contributions/no-email', $form['server_route'], 'the form\'s address');

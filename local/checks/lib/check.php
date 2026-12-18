@@ -344,3 +344,16 @@ function render_page(string $class, array $request): string {
   }
   return $html;
 }
+
+/**
+ * Where "Is WhatsApp Message Send" is stored: [table, column], read from this
+ * copy's configuration (never written into a check).
+ */
+function whatsapp_sent_column(): array {
+  $field = \Civi\Api4\CustomField::get(FALSE)
+    ->addSelect('column_name', 'custom_group_id.table_name')
+    ->addWhere('custom_group_id.name', '=', 'Contribution_Details')
+    ->addWhere('name', '=', 'Is_WhatsApp_Message_Send')
+    ->execute()->single();
+  return [$field['custom_group_id.table_name'], $field['column_name']];
+}

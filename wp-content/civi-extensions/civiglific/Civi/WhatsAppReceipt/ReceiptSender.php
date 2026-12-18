@@ -33,6 +33,15 @@ class ReceiptSender {
   const LOCK_TIMEOUT = 60;
 
   /**
+   * The same, when this send runs inside a transaction: a contribution form's
+   * save, which already holds the contribution's rows. The other send may need
+   * those rows to tick the receipt sent, and the database can't see that each
+   * waits for the other; so this one gives up first (busy), well before the
+   * database's own row-lock timeout (50 s), and lets the other finish.
+   */
+  const LOCK_TIMEOUT_IN_TRANSACTION = 5;
+
+  /**
    * Contributions being sent in this request.
    *
    * @var array
@@ -70,7 +79,8 @@ class ReceiptSender {
     $dryRun = FALSE;
     $lock = NULL;
     try {
-      $lock = \Civi::lockManager()->acquire('data.civiglific.whatsapp_receipt.' . $contributionId, self::LOCK_TIMEOUT);
+      $timeout = \CRM_Core_Transaction::isActive() ? self::LOCK_TIMEOUT_IN_TRANSACTION : self::LOCK_TIMEOUT;
+      $lock = \Civi::lockManager()->acquire('data.civiglific.whatsapp_receipt.' . $contributionId, $timeout);
       if (!$lock->isAcquired()) {
         $code = Result::BUSY;
       }
