@@ -60,6 +60,7 @@ function check_cleanup(): void {
   }
   try {
     if ($made->contributions) {
+      check_without_post_delete_hooks();
       \Civi\Api4\Contribution::delete(FALSE)->addWhere('id', 'IN', $made->contributions)->execute();
     }
     if ($made->contacts) {
@@ -67,7 +68,9 @@ function check_cleanup(): void {
     }
   }
   catch (Throwable $e) {
-    fwrite(STDERR, 'Fixture clean-up: ' . $e->getMessage() . "\n");
+    // A check whose fixtures stay behind fails, so leftovers never go unnoticed.
+    fwrite(STDERR, 'Fixture clean-up failed: ' . $e->getMessage() . "\n");
+    exit(1);
   }
   foreach ($made->contributions as $id) {
     $made->files[] = rtrim(WP_CONTENT_DIR, '/') . CIVICRM_PERSIST_PDF_PATH . "receipt_{$id}.pdf";
@@ -77,6 +80,20 @@ function check_cleanup(): void {
       @unlink($file);
     }
   }
+}
+
+/**
+ * Deleting a contribution runs Goonj's save hooks, and one of them
+ * (CollectionCampService::generateInvoiceIdForContribution) updates the
+ * contribution being deleted, which fails and stops the delete. Fixtures are
+ * deleted without the hooks that run after a delete.
+ */
+function check_without_post_delete_hooks(): void {
+  \Civi::dispatcher()->addListener('hook_civicrm_post', function ($event) {
+    if (($event->getHookValues()[0] ?? NULL) === 'delete') {
+      $event->stopPropagation();
+    }
+  }, 100000);
 }
 
 /**

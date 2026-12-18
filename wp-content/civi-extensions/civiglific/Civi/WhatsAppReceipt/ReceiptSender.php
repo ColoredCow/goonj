@@ -178,25 +178,14 @@ class ReceiptSender {
   /**
    * Let the next send of this receipt go ahead.
    *
-   * Inside a transaction (the contribution form's save), only once it is
-   * committed or rolled back: until then, the tick isn't visible to the other
-   * send, which would send again.
+   * Inside a transaction (the contribution form's save), CiviCRM releases the
+   * lock only once the transaction is committed or rolled back: until then the
+   * tick isn't visible to another send, which would send again.
    */
   protected static function release($lock): void {
-    if (!$lock || !$lock->isAcquired()) {
-      return;
+    if ($lock && $lock->isAcquired()) {
+      $lock->release();
     }
-    if (\CRM_Core_Transaction::isActive()) {
-      $done = function () use ($lock) {
-        if ($lock->isAcquired()) {
-          $lock->release();
-        }
-      };
-      \CRM_Core_Transaction::addCallback(\CRM_Core_Transaction::PHASE_POST_COMMIT, $done);
-      \CRM_Core_Transaction::addCallback(\CRM_Core_Transaction::PHASE_POST_ROLLBACK, $done);
-      return;
-    }
-    $lock->release();
   }
 
 }
