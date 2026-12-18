@@ -231,3 +231,40 @@ function civicrm_log_contains(string $needle): bool {
 }
 
 civicrm_log_sizes();
+
+/**
+ * Start PHP in a separate process on this copy (cv ev), with a request of its own:
+ * its own static state and database connection, like a second server or a second
+ * person. Its echoed output comes back from check_process_result().
+ */
+function check_process_start(string $php): array {
+  $pipes = [];
+  $proc = proc_open('cv ev ' . escapeshellarg($php), [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, rtrim(ABSPATH, '/'));
+  check(is_resource($proc), 'a separate process starts');
+  return ['proc' => $proc, 'pipes' => $pipes];
+}
+
+/**
+ * Wait for a process from check_process_start() and return what it echoed.
+ */
+function check_process_result(array $process): string {
+  $out = stream_get_contents($process['pipes'][1]);
+  $err = stream_get_contents($process['pipes'][2]);
+  $status = proc_close($process['proc']);
+  if ($status !== 0) {
+    $lines = array_filter(array_map('trim', explode("\n", $err ?: $out)));
+    throw new CheckFailed("separate process failed ($status): " . implode(' ', array_slice($lines, 0, 3)));
+  }
+  return trim($out);
+}
+
+/**
+ * Raw contribution columns, read straight from the database.
+ */
+function contribution_row(int $id): array {
+  $values = \Civi\Api4\Contribution::get(FALSE)
+    ->addSelect('invoice_number', 'receipt_date', 'modified_date', 'Contribution_Details.Is_WhatsApp_Message_Send', 'Contribution_Details.Send_Receipt_via_WhatsApp')
+    ->addWhere('id', '=', $id)
+    ->execute()->first();
+  return $values ?? [];
+}

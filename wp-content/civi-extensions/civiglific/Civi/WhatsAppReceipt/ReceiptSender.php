@@ -1,0 +1,202 @@
+<?php
+
+namespace Civi\WhatsAppReceipt;
+
+use Civi\Api4\Contribution;
+use Civi\WhatsApp\SendResult;
+use Civi\WhatsApp\WhatsAppSender;
+
+/**
+ * Sends one contribution's receipt on WhatsApp, for the single send from the
+ * contribution form and for the bulk send alike.
+ *
+ * It takes a lock on the contribution, checks it again, makes the PDF, sends it,
+ * and ticks "Is WhatsApp Message Send" only when Glific accepts the message (or
+ * test mode holds it back). A failure is logged. Nothing else is changed: not
+ * "Send Receipt via WhatsApp", and no activity is added.
+ */
+class ReceiptSender {
+
+  /**
+   * The bulk send: the bulk rules (ReceiptRules::evaluate).
+   */
+  const BULK = 'bulk';
+
+  /**
+   * The contribution form's send: its own, older rules.
+   */
+  const SINGLE = 'single';
+
+  /**
+   * How long to wait for another send of the same receipt, in seconds.
+   */
+  const LOCK_TIMEOUT = 60;
+
+  /**
+   * Contributions being sent in this request.
+   *
+   * @var array
+   */
+  protected static $handling = [];
+
+  /**
+   * Whether this request is sending this contribution's receipt right now.
+   *
+   * Making the PDF and ticking the contribution save it, which runs the
+   * contribution form's send hook in the same request; the hook asks this, so
+   * that it doesn't send the same receipt again.
+   */
+  public static function isHandling(int $contributionId): bool {
+    return isset(self::$handling[$contributionId]);
+  }
+
+  /**
+   * Send one contribution's receipt, if the rules allow it.
+   *
+   * @param int $contributionId
+   * @param string $mode
+   *   self::BULK or self::SINGLE.
+   *
+   * @return array
+   *   id, contact_id, outcome ('sent', 'skipped' or 'failed'), reason (a Result
+   *   code), reason_text, detail (Glific's or the error's message, if any),
+   *   invoice_number, display_name, phone, total_amount, currency, dry_run.
+   */
+  public static function send(int $contributionId, string $mode): array {
+    self::$handling[$contributionId] = TRUE;
+    $row = ['id' => $contributionId];
+    $code = NULL;
+    $detail = NULL;
+    $dryRun = FALSE;
+    $lock = NULL;
+    try {
+      $lock = \Civi::lockManager()->acquire('data.civiglific.whatsapp_receipt.' . $contributionId, self::LOCK_TIMEOUT);
+      if (!$lock->isAcquired()) {
+        $code = Result::BUSY;
+      }
+      else {
+        $row = self::load($contributionId);
+        if ($mode === self::SINGLE && trim((string) $row['invoice_number']) === '') {
+          // The contribution form's send makes a missing receipt number, as it
+          // always has. The bulk send never does: that would issue a new
+          // statutory receipt number.
+          self::generateReceiptNumber($contributionId);
+          $row = self::load($contributionId);
+        }
+        $code = ReceiptRules::evaluate($row, $mode);
+        if ($code === NULL) {
+          [$code, $detail, $dryRun] = self::sendReceipt($contributionId, $row);
+        }
+      }
+    }
+    catch (\Throwable $e) {
+      $code = Result::ERROR;
+      $detail = $e->getMessage();
+      \Civi::log()->error('[WhatsAppReceipt] contribution {id}: {message}', [
+        'id' => $contributionId,
+        'message' => $e->getMessage(),
+        'exception' => $e,
+      ]);
+    }
+    finally {
+      self::release($lock);
+      unset(self::$handling[$contributionId]);
+    }
+
+    $result = [
+      'id' => $contributionId,
+      'contact_id' => $row['contact_id'] ?? NULL,
+      'outcome' => Result::outcome($code),
+      'reason' => $code,
+      'reason_text' => Result::text($code, $detail),
+      'detail' => $detail,
+      'invoice_number' => $row['invoice_number'] ?? NULL,
+      'display_name' => $row['display_name'] ?? NULL,
+      'phone' => $row['phone'] ?? NULL,
+      'total_amount' => $row['total_amount'] ?? NULL,
+      'currency' => $row['currency'] ?? NULL,
+      'dry_run' => $dryRun,
+    ];
+    if ($result['outcome'] === 'failed') {
+      \Civi::log()->warning("[WhatsAppReceipt] contribution {$contributionId} {$code}: {$result['reason_text']}");
+    }
+    return $result;
+  }
+
+  /**
+   * Make the PDF, send it, and tick the contribution if Glific accepted it.
+   *
+   * @return array
+   *   [result code, detail, dry run].
+   */
+  protected static function sendReceipt(int $contributionId, array $row): array {
+    $pdfUrl = ReceiptPdf::make($contributionId, $row);
+    $templateId = ($row['page_name'] ?? '') === 'Team_5000' ? CIVICRM_GLIFIC_TEMPLATE_ID_TEAM5000 : CIVICRM_GLIFIC_TEMPLATE_ID_DEFAULT;
+    $name = $row['display_name'] ?: 'Valued Supporter';
+    $sent = (new WhatsAppSender())->sendDocument($row['phone'], $name, $pdfUrl, (int) $templateId, [
+      $name,
+      $row['invoice_number'] ?: '-',
+    ]);
+    if ($sent->sent || $sent->dryRun) {
+      Contribution::update(FALSE)
+        ->addValue('Contribution_Details.Is_WhatsApp_Message_Send', TRUE)
+        ->addWhere('id', '=', $contributionId)
+        ->execute();
+      return [Result::SENT, NULL, $sent->dryRun];
+    }
+    $detail = $sent->failure === SendResult::GLIFIC_REJECTED ? $sent->glificMessage : NULL;
+    return [$sent->failure, $detail, FALSE];
+  }
+
+  /**
+   * The contribution's row for the rules, read again from the database.
+   */
+  protected static function load(int $contributionId): array {
+    $row = ReceiptRules::load([$contributionId])[$contributionId] ?? NULL;
+    if (!$row) {
+      throw new \CRM_Core_Exception("Contribution $contributionId not found");
+    }
+    return $row;
+  }
+
+  /**
+   * Give the contribution a receipt number, as Goonj's save hook does.
+   */
+  protected static function generateReceiptNumber(int $contributionId): void {
+    try {
+      $ref = (object) ['id' => $contributionId];
+      \Civi\CollectionCampService::generateInvoiceNumber('edit', 'Contribution', $contributionId, $ref);
+    }
+    catch (\Throwable $e) {
+      \Civi::log()->error('[WhatsAppReceipt] receipt number for contribution {id}: {message}', [
+        'id' => $contributionId,
+        'message' => $e->getMessage(),
+      ]);
+    }
+  }
+
+  /**
+   * Let the next send of this receipt go ahead.
+   *
+   * Inside a transaction (the contribution form's save), only once it is
+   * committed or rolled back: until then, the tick isn't visible to the other
+   * send, which would send again.
+   */
+  protected static function release($lock): void {
+    if (!$lock || !$lock->isAcquired()) {
+      return;
+    }
+    if (\CRM_Core_Transaction::isActive()) {
+      $done = function () use ($lock) {
+        if ($lock->isAcquired()) {
+          $lock->release();
+        }
+      };
+      \CRM_Core_Transaction::addCallback(\CRM_Core_Transaction::PHASE_POST_COMMIT, $done);
+      \CRM_Core_Transaction::addCallback(\CRM_Core_Transaction::PHASE_POST_ROLLBACK, $done);
+      return;
+    }
+    $lock->release();
+  }
+
+}

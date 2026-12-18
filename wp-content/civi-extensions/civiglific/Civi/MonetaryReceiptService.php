@@ -33,6 +33,12 @@ class MonetaryReceiptService extends AutoSubscriber {
       return;
     }
 
+    // This request is already sending this receipt (making its PDF saves the
+    // contribution): don't send it a second time.
+    if (\Civi\WhatsAppReceipt\ReceiptSender::isHandling((int) $objectRef->id)) {
+      return;
+    }
+
     // Prevent infinite loop.
     if (in_array($objectRef->id, $processed)) {
       return;
