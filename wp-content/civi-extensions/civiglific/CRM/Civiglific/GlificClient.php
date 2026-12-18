@@ -17,6 +17,13 @@ class GlificClient {
   protected $token;
   protected $url;
 
+  /**
+   * Why the last call failed: a list of ['key' => ..., 'message' => ...].
+   *
+   * @var array
+   */
+  protected $lastErrors = [];
+
   public function __construct() {
     $this->client = new Client();
     // The token is fetched on the first Glific call, so a run with nothing
@@ -36,12 +43,14 @@ class GlificClient {
    *   TRUE when this is the one retry after Glific answered 401.
    */
   public function query($query, $variables = [], $isRetry = FALSE) {
+    $this->lastErrors = [];
     if ($this->token === NULL) {
       $this->token = GlificHelper::getToken();
     }
 
     if (!$this->token) {
       \Civi::log()->error('Glific API error: no access token, request not sent');
+      $this->addErrors([['message' => 'Glific login failed: no access token']], 'request');
       return [];
     }
 
@@ -57,7 +66,11 @@ class GlificClient {
         ],
       ]);
 
-      return json_decode((string) $response->getBody(), TRUE);
+      $decoded = json_decode((string) $response->getBody(), TRUE);
+      if (!empty($decoded['errors']) && is_array($decoded['errors'])) {
+        $this->addErrors($decoded['errors'], 'graphql');
+      }
+      return $decoded;
     }
     catch (ClientException $e) {
       // 401: the token has expired or was replaced by a renewal. Get a fresh
@@ -68,11 +81,39 @@ class GlificClient {
         return $this->query($query, $variables, TRUE);
       }
       \Civi::log()->error('Glific API error: ' . $e->getMessage());
+      $this->addErrors([['message' => 'Glific could not be reached: ' . $e->getMessage()]], 'request');
       return [];
     }
     catch (\Exception $e) {
       \Civi::log()->error('Glific API error: ' . $e->getMessage());
+      $this->addErrors([['message' => 'Glific could not be reached: ' . $e->getMessage()]], 'request');
       return [];
+    }
+  }
+
+  /**
+   * Why the last call failed, if it did.
+   *
+   * @return array
+   *   A list of ['key' => string, 'message' => string]: from a request that
+   *   failed (key "request"), from top-level GraphQL errors (key "graphql"),
+   *   or from the errors of a createContact, optinContact, createMessageMedia
+   *   or createAndSendMessage mutation (Glific's own keys). Empty when the
+   *   last call raised none.
+   */
+  public function getLastErrors(): array {
+    return $this->lastErrors;
+  }
+
+  /**
+   * Keep Glific's errors for getLastErrors().
+   */
+  protected function addErrors(array $errors, string $defaultKey): void {
+    foreach ($errors as $error) {
+      $this->lastErrors[] = [
+        'key' => (string) (is_array($error) ? ($error['key'] ?? $defaultKey) : $defaultKey),
+        'message' => (string) (is_array($error) ? ($error['message'] ?? json_encode($error)) : $error),
+      ];
     }
   }
 
@@ -90,6 +131,7 @@ class GlificClient {
     ';
     $variables = ['input' => ['name' => $name, 'phone' => $phone]];
     $response = $this->query($query, $variables);
+    $this->addErrors($response['data']['createContact']['errors'] ?? [], 'createContact');
     return $response['data']['createContact']['contact']['id'] ?? NULL;
   }
 
@@ -117,6 +159,7 @@ class GlificClient {
     $response = $this->query($query, $variables);
     if (!empty($response['data']['optinContact']['errors'])) {
       \Civi::log()->error("Glific opt-in error for {$phone}: " . json_encode($response['data']['optinContact']['errors']));
+      $this->addErrors($response['data']['optinContact']['errors'], 'optinContact');
     }
     return $response['data']['optinContact']['contact']['id'] ?? NULL;
   }
@@ -326,6 +369,7 @@ class GlificClient {
 
     if (!empty($response['data']['createMessageMedia']['errors'])) {
       \Civi::log()->error("Glific createMessageMedia error: " . json_encode($response['data']['createMessageMedia']['errors']));
+      $this->addErrors($response['data']['createMessageMedia']['errors'], 'createMessageMedia');
       return NULL;
     }
 
@@ -381,6 +425,7 @@ class GlificClient {
 
     if (!empty($response['data']['createAndSendMessage']['errors'])) {
       \Civi::log()->error("Glific sendMessage error: " . json_encode($response['data']['createAndSendMessage']['errors']));
+      $this->addErrors($response['data']['createAndSendMessage']['errors'], 'createAndSendMessage');
       return NULL;
     }
 
