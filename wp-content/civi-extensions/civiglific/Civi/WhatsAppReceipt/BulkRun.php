@@ -97,7 +97,8 @@ class BulkRun implements UserJobInterface {
     }
     $max = self::maxContributions($ids);
     if (count($ids) > $max) {
-      throw new \CRM_Core_Exception(E::ts('Too many contributions for one run: %1 selected. Select at most %2 at a time, and send the rest in another run.', [1 => count($ids), 2 => $max]));
+      // Marked to show: CiviCRM otherwise shows staff without "view debug output" only "Sorry an error occurred".
+      throw new \CRM_Core_Exception(E::ts('Too many contributions for one run: %1 selected. Select at most %2 at a time, and send the rest in another run.', [1 => count($ids), 2 => $max]), 0, ['show_detailed_error' => TRUE]);
     }
     $tx = new \CRM_Core_Transaction();
     try {
