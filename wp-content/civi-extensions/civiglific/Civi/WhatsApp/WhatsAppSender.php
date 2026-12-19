@@ -90,7 +90,7 @@ class WhatsAppSender {
       $glificContactId = $this->client->createContact($contactName, $phone);
       $errors = $this->client->getLastErrors();
       if (in_array('phone', array_column($errors, 'key'), TRUE)) {
-        return SendResult::failed(SendResult::INVALID_PHONE, $this->join($errors));
+        return SendResult::failed(SendResult::INVALID_PHONE, $this->words($errors));
       }
       if (!$glificContactId) {
         return SendResult::failed(SendResult::GLIFIC_REJECTED, $this->join($errors));
@@ -124,8 +124,15 @@ class WhatsAppSender {
    * Glific's messages, joined with "; ".
    */
   protected function join(array $errors): string {
+    return $this->words($errors) ?? 'Glific gave no reason';
+  }
+
+  /**
+   * Glific's messages, joined with "; ", or NULL if it gave none.
+   */
+  protected function words(array $errors): ?string {
     $messages = array_filter(array_map('trim', array_column($errors, 'message')));
-    return $messages ? implode('; ', $messages) : 'Glific gave no reason';
+    return $messages ? implode('; ', $messages) : NULL;
   }
 
 }

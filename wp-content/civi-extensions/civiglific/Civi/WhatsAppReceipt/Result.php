@@ -47,7 +47,7 @@ class Result {
    * @param string $code
    *   A result code.
    * @param string|null $detail
-   *   Glific's message (glific_rejected) or the error's (error).
+   *   Glific's words (glific_rejected, invalid_phone) or the error's (error).
    */
   public static function text(string $code, ?string $detail = NULL): string {
     switch ($code) {
@@ -70,6 +70,10 @@ class Result {
         return \CRM_Civiglific_ExtensionUtil::ts('No phone number on the contact');
 
       case self::INVALID_PHONE:
+        // Glific's own words when it gave any, else the CRM's.
+        if (trim((string) $detail) !== '') {
+          return \CRM_Civiglific_ExtensionUtil::ts('WhatsApp (Glific) did not accept the phone number: %1', [1 => $detail]);
+        }
         return \CRM_Civiglific_ExtensionUtil::ts('Phone number rejected by WhatsApp as invalid');
 
       case self::GLIFIC_REJECTED:
@@ -114,7 +118,7 @@ class Result {
         return \CRM_Civiglific_ExtensionUtil::ts("The receipt %1 wasn't sent on WhatsApp: No phone number on the contact. Add a phone number to %2, then save this contribution again to send it.", [1 => $receiptNo, 2 => $name]);
 
       case self::INVALID_PHONE:
-        return \CRM_Civiglific_ExtensionUtil::ts("The receipt %1 wasn't sent on WhatsApp: Phone number rejected by WhatsApp as invalid. Correct the phone number of %2, then save this contribution again to send it.", [1 => $receiptNo, 2 => $name]);
+        return \CRM_Civiglific_ExtensionUtil::ts("The receipt %1 wasn't sent on WhatsApp: %3. Correct the phone number of %2, then save this contribution again to send it.", [1 => $receiptNo, 2 => $name, 3 => self::text(self::INVALID_PHONE, $row['detail'] ?? NULL)]);
 
       case self::NOT_RECORDED:
         return \CRM_Civiglific_ExtensionUtil::ts("The receipt %1 was sent on WhatsApp, but the CRM could not record it as sent. Don't send it again: set Is WhatsApp Message Send to Yes on this contribution.", [1 => $receiptNo]);

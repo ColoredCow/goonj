@@ -162,7 +162,7 @@ class ReceiptSender {
       }
       return [Result::SENT, NULL, $sent->dryRun];
     }
-    $detail = $sent->failure === SendResult::GLIFIC_REJECTED ? $sent->glificMessage : NULL;
+    $detail = in_array($sent->failure, [SendResult::GLIFIC_REJECTED, SendResult::INVALID_PHONE], TRUE) ? $sent->glificMessage : NULL;
     return [$sent->failure, $detail, FALSE];
   }
 

@@ -18,7 +18,7 @@ use Civi\UserJob\UserJobInterface;
  * - ids: the selected contributions, in selection order;
  * - results: one letter per id, at the same position (LETTERS; PENDING until
  *   its item has run);
- * - details: Glific's reason or the CRM's error, by contribution id, cut to
+ * - details: Glific's words or the CRM's error, by contribution id, cut to
  *   DETAIL_LENGTH characters;
  * - details_cut: TRUE once the details were dropped to keep the metadata
  *   under MAX_METADATA_BYTES (its column holds 65,535). Every reason is also
@@ -208,7 +208,7 @@ class BulkRun implements UserJobInterface {
       $run['results'][$position] = self::LETTERS[$row['reason']] ?? self::LETTERS[Result::ERROR];
       unset($run['details'][$id]);
       $detail = (string) ($row['detail'] ?? '');
-      if (in_array($row['reason'], [Result::GLIFIC_REJECTED, Result::ERROR], TRUE) && $detail !== '' && !$run['details_cut']) {
+      if (in_array($row['reason'], [Result::GLIFIC_REJECTED, Result::INVALID_PHONE, Result::ERROR], TRUE) && $detail !== '' && !$run['details_cut']) {
         $run['details'][$id] = mb_substr($detail, 0, self::DETAIL_LENGTH);
       }
       if (strlen(json_encode($metadata)) > self::MAX_METADATA_BYTES) {
