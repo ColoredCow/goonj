@@ -27,6 +27,9 @@ services:
       # local/.env names the private folder that holds it (README).
       - ${GOONJ_CONFIG_DIR:?Set GOONJ_CONFIG_DIR in local/.env to the folder with production's configuration (local/README.md)}:/var/www/html/local-config
       - ${GOONJ_CONFIG_DIR}/managed:/var/www/html/wp-content/civi-extensions/goonj_local_config/managed
+      # Configuration ColoredCow deploys with the code, kept privately (README):
+      # GOONJ_CONFIG_EXTENSION_DIR in local/.env names it; without it, an empty folder.
+      - ${GOONJ_CONFIG_EXTENSION_DIR:-./civicrm-extension/none}:/var/www/html/wp-content/civi-extensions/goonj_config
     # Razorpay test keys, if any (local/env.example); git ignores .env.
     env_file:
       - path: .env

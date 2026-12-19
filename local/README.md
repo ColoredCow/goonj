@@ -57,7 +57,7 @@ The Playwright tests in `playwright/e2e/` don't run here yet. They open staging'
 
 | Service | Stand-in |
 |---|---|
-| Glific (WhatsApp) | `local/stubs/index.php`, at `http://stubs/glific`. It answers each call the way Glific would and writes it to `calls.log` |
+| Glific (WhatsApp) | `local/stubs/index.php`, at `http://stubs/glific`. It answers each call the way Glific would and writes it to `calls.log`. A contact's id is its phone number. It refuses by number, so each kind of failure can be made (table below) |
 | Surepass (PAN checks) | The same stand-in, at `http://stubs/surepass/pan`. A PAN ending in **Z** comes back "not verified"; any other is verified |
 | CiviCRM email | SMTP to Mailpit |
 | WordPress email | PHP's mail to Mailpit |
@@ -67,6 +67,46 @@ The Playwright tests in `playwright/e2e/` don't run here yet. They open staging'
 | wordpress.org and other sites | WordPress refuses any web request outside this machine, except to the stand-ins, and its auto-updater is off |
 
 The plugins that call out (Wordfence, WP Mail SMTP, WP Sentry) stay off.
+
+What the Glific stand-in refuses. The number is the phone in `createContact` and `optinContact`, and the `receiverId` in `createAndSendMessage`; anything else is accepted.
+
+| Number or flag | The stand-in answers |
+|---|---|
+| Not `91` and ten digits | `createContact` and `optinContact`: no contact, and an error with key `phone` |
+| Ends `99` | `createAndSendMessage`: no message, and the error "Message refused (stand-in)" |
+| Ends `98` | `createAndSendMessage`: waits 3 seconds, then accepts, so two sends can overlap |
+| Ends `97` | `createAndSendMessage`: HTTP 500 |
+| Ends `96` | `createAndSendMessage`: no data, and a top-level GraphQL error |
+| The file `local/stubs/refuse-login` exists (git ignores it) | Login and renewal: an error and no token |
+
+## Checks
+
+```bash
+bin/local-run-checks                      # every check in local/checks
+bin/local-run-checks local/checks/<folder-or-file> ...
+```
+
+A check is a PHP file in `local/checks/`, run with `cv scr` inside the web container. `bin/local-run-checks` runs it once for each login its `// user:` line names (for example `// user: ho_account,civicrm_admin`; admin if there is none), signed in as that login, and prints `PASS <check> (<login>)` or `FAIL <check> (<login>): <what didn't hold>`. It exits 1 if any failed. `local/checks/harness/` checks the stand-ins themselves; each issue's checks have a folder of their own.
+
+A check starts with `require_once` of `local/checks/lib/check.php`, which refuses to run outside a local copy, and gives it:
+
+- `check($ok, $what)` and `check_same($expected, $actual, $what)`: a check fails at the first one that doesn't hold;
+- made-up fixtures: `fixture_donor($phone, $email)`, `fixture_add_phone($contactId, $phone)` and `fixture_contribution($contactId, $values, $sendFlag)`. Everything a check makes is deleted when it ends; `KEEP_FIXTURES=1 bin/local-run-checks …` keeps it, to look at on screen;
+- the stand-ins' calls: `stub_offset()` before, then `stub_calls_since($offset)` or `stub_graphql_calls_since($offset, 'createAndSendMessage')`; `stub_refuse_login(TRUE)` (undone when the check ends);
+- CiviCRM's log: `civicrm_log_contains($text)`, for what was written since the check started;
+- runs of a background job: `fixture_run_cleanup($userJobId)` deletes a WhatsApp receipt run and its queue when the check ends; `render_page($class, $request)` gives the HTML a CiviCRM page renders.
+
+Use made-up data only, as everywhere in this copy.
+
+### Background queues
+
+This copy runs no coworker, so a background job started here waits until you run its queue. A bulk WhatsApp receipt run (issue 389) is sent with:
+
+```bash
+docker compose -f local/docker-compose.yml exec -T -u www-data web cv api4 Queue.run queue=whatsapp_receipt_<id> maxRequests=-1
+```
+
+`<id>` is the run's id, in its page's address. A check that starts a run runs its queue itself.
 
 ## Production's configuration, on this copy only
 
@@ -79,6 +119,8 @@ Production's configuration is never kept in this public repo. Docker mounts the 
 - `03-custom-groups/`: one file per custom group, with its fields and option lists.
 
 `managed/` is mounted into a small CiviCRM extension, `goonj_local_config` (`local/civicrm-extension/`, empty in the repo). Docker mounts it into `wp-content/civi-extensions/` inside this copy only; in the repo it sits outside that folder, so staging and production never see it.
+
+**Configuration ColoredCow deploys with the code** (searches, forms and menu entries that a feature needs) is a second private extension, `goonj_config`. `GOONJ_CONFIG_EXTENSION_DIR` in `local/.env` names its folder (`local/env.example`); the copy mounts it at `wp-content/civi-extensions/goonj_config` and enables it on setup and on every later `bin/local-up`. Without it, an empty folder is mounted (`local/civicrm-extension/none/`) and the copy runs without that configuration.
 
 **When Goonj changes configuration on production,** refresh the copy's files. Run this on production; it only reads the database:
 

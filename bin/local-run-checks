@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Run checks on a local copy started with bin/local-up:
+#   bin/local-run-checks [file-or-folder ...]     (default: local/checks)
+# Each check is a PHP file, run with cv inside the web container, once for each user
+# its "// user: <login>[,<login>...]" line names (default admin). Prints PASS or FAIL
+# for each run, and exits 1 if any failed. KEEP_FIXTURES=1 keeps what the checks made.
+# How a check is written: local/README.md, "Checks".
+set -uo pipefail
+cd "$(dirname "$0")/.."
+compose() { docker compose -f local/docker-compose.yml "$@"; }
+if ! compose exec -T web true 2>/dev/null; then
+  echo "The local copy isn't running. Start it with bin/local-up."
+  exit 1
+fi
+[ $# -gt 0 ] || set -- local/checks
+
+files=()
+for arg in "$@"; do
+  if [ -d "$arg" ]; then
+    while IFS= read -r f; do files+=("$f"); done < <(find "$arg" -name '*.php' -not -path '*/lib/*' | sort)
+  elif [ -f "$arg" ]; then
+    files+=("$arg")
+  else
+    echo "No such check: $arg"
+    exit 1
+  fi
+done
+[ ${#files[@]} -gt 0 ] || { echo "No checks found in: $*"; exit 1; }
+
+failed=0
+passed=0
+for f in "${files[@]}"; do
+  name=$(basename "$f" .php)
+  users=$(sed -n 's|^// user: *||p' "$f" | head -1 | tr -d ' ')
+  for user in $(echo "${users:-admin}" | tr ',' ' '); do
+    # COLUMNS keeps an error message on one line.
+    out=$(compose exec -T -u www-data -e HOME=/tmp -e COLUMNS=2000 -e KEEP_FIXTURES web cv scr --user="$user" "$f" 2>&1)
+    status=$?
+    if [ $status -eq 0 ]; then
+      echo "PASS $name ($user)"
+      passed=$((passed + 1))
+    else
+      # cv shows an uncaught error as "In <file> line <n>:" followed by its message.
+      message=$(echo "$out" | awk 'found && NF { sub(/^ +/, ""); sub(/ +$/, ""); print; exit } /^In .* line [0-9]+:$/ { found = 1 }')
+      [ -n "$message" ] || message=$(echo "$out" | grep -v '^ *$' | tail -1)
+      echo "FAIL $name ($user): $message"
+      failed=$((failed + 1))
+    fi
+  done
+done
+echo "$passed passed, $failed failed."
+[ $failed -eq 0 ]

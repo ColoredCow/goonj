@@ -25,7 +25,11 @@ if [ ! -f wp-content/uploads/civicrm/civicrm.settings.php ]; then
   run cv core:install --url=http://localhost:8080 --db=mysql://root:local-only@db/civicrm -m loadGenerated=0
   bash local/setup.sh
 else
-  # Every later start: apply any configuration that changed in code since.
+  # Every later start: the deployed configuration, when local/.env names its folder
+  # (local/README.md), then any configuration that changed in code since.
+  if run test -f wp-content/civi-extensions/goonj_config/info.xml; then
+    run cv ext:enable goonj_config >/dev/null
+  fi
   run cv flush >/dev/null
 fi
 echo
