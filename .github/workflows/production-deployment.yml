@@ -12,9 +12,6 @@ jobs:
   deploy:
     strategy:
       fail-fast: false
-      # One server at a time: both clear CiviCRM's caches in the one shared database,
-      # and two menu rebuilds at once can collide.
-      max-parallel: 1
       matrix:
         include:
           - { name: web, host_secret: PROD_SSH_HOST }
@@ -27,26 +24,14 @@ jobs:
         env:
           DIR: ${{ secrets.PROD_SSH_BUILD_DIRECTORY }}
           APP_USER: ${{ secrets.PROD_APP_USER }}
-          ROLE: ${{ matrix.name }}
         with:
           host: ${{ secrets[matrix.host_secret] }}
           username: ${{ secrets.PROD_SSH_USERNAME }}
           key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
-          envs: DIR,APP_USER,ROLE
+          envs: DIR,APP_USER
           script_stop: true
           script: |
             set -eu
             sudo -u "$APP_USER" rm -f "$DIR/.git/index.lock" 2>/dev/null || true
             sudo -u "$APP_USER" git -C "$DIR" fetch --prune origin main
             sudo -u "$APP_USER" git -C "$DIR" reset --hard origin/main
-            # Clear CiviCRM's caches: rebuilds menus and reconciles managed entities,
-            # so configuration shipped with the code is applied.
-            flushed=0
-            sudo -u "$APP_USER" bash -c 'cd "$1" && cv flush' _ "$DIR" || flushed=$?
-            # Coworker keeps its PHP workers between queue items: restart it so they
-            # run the new code, even if the flush failed. -n: fail at once if the
-            # deploy user may not, rather than wait for a password.
-            if [ "$ROLE" = worker ]; then
-              sudo -n systemctl restart civicrm-coworker
-            fi
-            exit "$flushed"

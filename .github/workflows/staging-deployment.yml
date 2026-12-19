@@ -11,9 +11,6 @@ jobs:
   deploy:
     strategy:
       fail-fast: false
-      # One server at a time: both clear CiviCRM's caches in the one shared database,
-      # and two menu rebuilds at once can collide.
-      max-parallel: 1
       matrix:
         include:
           - { name: web, host_secret: SSH_HOST, via_web: false }
@@ -46,7 +43,3 @@ jobs:
             rm -f .git/index.lock 2>/dev/null || true
             git fetch --prune origin dev
             git reset --hard origin/dev
-
-            # Clear CiviCRM's caches: rebuilds menus and reconciles managed entities,
-            # so configuration shipped with the code is applied.
-            cv flush
