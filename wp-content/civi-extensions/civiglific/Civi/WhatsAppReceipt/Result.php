@@ -83,7 +83,7 @@ class Result {
         return E::ts('The CRM could not send this receipt: %1', [1 => (string) $detail]);
 
       case self::NOT_REACHED:
-        return E::ts('The CRM stopped before sending this receipt. Run the action again to send it');
+        return E::ts('The CRM stopped before it could record this receipt as sent. It may still have reached the donor, so check before you send it again');
     }
     throw new \InvalidArgumentException("Unknown WhatsApp receipt result: $code");
   }
