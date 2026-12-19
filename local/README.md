@@ -16,7 +16,7 @@ The first run takes about 40 minutes, most of it saving Goonj's 496 forms. After
 
 | What | Where |
 |---|---|
-| The CRM | http://localhost:8080: sign in as admin / admin, and it opens CiviCRM. To see it as one of Goonj's roles, sign in with that role's name as both user name and password, for example the role `account_team` signs in as `account_team` / `account_team` |
+| The CRM | http://localhost:8080: sign in as admin / admin, and it opens CiviCRM. To see it as one of Goonj's roles, sign in with that role's name as both user name and password, for example the role `account_team` signs in as `account_team` / `account_team`. The chapter roles' logins belong to one chapter, so they see its two made-up donors; `local-test-data.php` says which chapter |
 | Every email it sends | http://localhost:8025 (Mailpit) |
 | Every WhatsApp and PAN call | `local/stubs/calls.log` |
 
@@ -49,7 +49,7 @@ The Playwright tests in `playwright/e2e/` don't run here yet. They open staging'
 | Code | This repo, on the branch you have checked out |
 | Server | `local/Dockerfile`: PHP 8.3 and Apache, production's PHP limits, WP-CLI and `cv`. MariaDB 10.11, as on production |
 | Configuration | Production's, from the private folder `GOONJ_CONFIG_DIR` names, applied on this copy only (see below). The repo holds only the scripts that apply it |
-| Data | `local/scripts/local-test-data.php`: made-up people (`@goonj.test`, phones starting 90000) and their donations, and one login per production role, never a copy of a real site |
+| Data | `local/scripts/local-test-data.php`: made-up people (`@goonj.test`, phones starting 90000) and their donations, and one login per production role, the chapter roles' logins placed in one chapter that has two made-up donors; never a copy of a real site |
 | Settings outside the database | `local/wp-config.local.php`, copied to `wp-config.php` on the first run. Every value in it is a placeholder or a stand-in address; no real secret belongs in it |
 | Uploaded files | None. Receipt PDFs made here go to `wp-content/uploads/` and stay there |
 
