@@ -51,6 +51,7 @@ class BulkRun implements UserJobInterface {
    */
   const LETTERS = [
     Result::SENT => 's',
+    Result::NOT_RECORDED => 'u',
     Result::NO_PHONE => 'p',
     Result::INVALID_PHONE => 'i',
     Result::GLIFIC_REJECTED => 'g',

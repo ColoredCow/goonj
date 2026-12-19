@@ -6,7 +6,6 @@ use Civi\Api4\Contribution;
 use Civi\Core\Service\AutoSubscriber;
 use Civi\WhatsAppReceipt\ReceiptSender;
 use Civi\WhatsAppReceipt\Result;
-use CRM_Civiglific_ExtensionUtil as E;
 
 /**
  * The WhatsApp receipt from the contribution form: ticking "Send Receipt via
@@ -73,7 +72,7 @@ class MonetaryReceiptService extends AutoSubscriber {
       // A contribution with no receipt number (not Completed, or imported from
       // Razorpay) has never been sent, nor reported; that stays as it was.
       if ($row['outcome'] === 'failed' && $row['reason'] !== Result::NO_RECEIPT_NUMBER) {
-        \CRM_Core_Session::setStatus(Result::singleSendMessage($row), E::ts('WhatsApp receipt not sent'), 'error');
+        \CRM_Core_Session::setStatus(Result::singleSendMessage($row), Result::singleSendTitle($row), 'error');
       }
 
       return $row;

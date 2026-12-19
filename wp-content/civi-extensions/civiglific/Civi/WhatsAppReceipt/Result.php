@@ -13,6 +13,7 @@ use CRM_Civiglific_ExtensionUtil as E;
 class Result {
 
   const SENT = 'sent';
+  const NOT_RECORDED = 'not_recorded';
   const NOT_COMPLETED = 'not_completed';
   const ALREADY_SENT = 'already_sent';
   const HAS_EMAIL = 'has_email';
@@ -55,6 +56,9 @@ class Result {
       case self::SENT:
         return '';
 
+      case self::NOT_RECORDED:
+        return E::ts("Sent on WhatsApp, but the CRM could not record it as sent. Don't send it again: set Is WhatsApp Message Send to Yes on this contribution");
+
       case self::NOT_COMPLETED:
         return E::ts('Contribution is not Completed');
 
@@ -89,6 +93,16 @@ class Result {
   }
 
   /**
+   * The pop-up's title after a single send from the contribution form failed.
+   *
+   * @param array $row
+   *   A row from ReceiptSender::send().
+   */
+  public static function singleSendTitle(array $row): string {
+    return $row['reason'] === self::NOT_RECORDED ? E::ts('WhatsApp receipt sent, not recorded') : E::ts('WhatsApp receipt not sent');
+  }
+
+  /**
    * The pop-up message after a single send from the contribution form failed.
    *
    * @param array $row
@@ -103,6 +117,9 @@ class Result {
 
       case self::INVALID_PHONE:
         return E::ts("The receipt %1 wasn't sent on WhatsApp: Phone number rejected by WhatsApp as invalid. Correct the phone number of %2, then save this contribution again to send it.", [1 => $receiptNo, 2 => $name]);
+
+      case self::NOT_RECORDED:
+        return E::ts("The receipt %1 was sent on WhatsApp, but the CRM could not record it as sent. Don't send it again: set Is WhatsApp Message Send to Yes on this contribution.", [1 => $receiptNo]);
 
       default:
         return E::ts("The receipt %1 wasn't sent on WhatsApp: %2. Save this contribution again to try again.", [1 => $receiptNo, 2 => $row['reason_text'] ?? self::text($row['reason'], $row['detail'] ?? NULL)]);

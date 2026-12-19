@@ -12,7 +12,8 @@ use Civi\WhatsApp\WhatsAppSender;
  *
  * It takes a lock on the contribution, checks it again, makes the PDF, sends it,
  * and ticks "Is WhatsApp Message Send" only when Glific accepts the message (or
- * test mode holds it back). A failure is logged. Nothing else is changed: not
+ * test mode holds it back). If the tick can't be written, the result says the
+ * receipt went but isn't recorded, never that it wasn't sent. A failure is logged. Nothing else is changed: not
  * "Send Receipt via WhatsApp", and no activity is added.
  */
 class ReceiptSender {
@@ -148,14 +149,43 @@ class ReceiptSender {
       $row['invoice_number'] ?: '-',
     ]);
     if ($sent->sent || $sent->dryRun) {
-      Contribution::update(FALSE)
-        ->addValue('Contribution_Details.Is_WhatsApp_Message_Send', TRUE)
-        ->addWhere('id', '=', $contributionId)
-        ->execute();
+      $error = self::tick($contributionId);
+      if ($error !== NULL) {
+        // Glific has the message: never report it as not sent, which would send it again.
+        \Civi::log()->error('[WhatsAppReceipt] contribution {id}: sent on WhatsApp (Glific message {message_id}), but not recorded as sent: {message}', [
+          'id' => $contributionId,
+          'message_id' => $sent->messageId ?? 'none, test mode',
+          'message' => $error,
+        ]);
+        return [Result::NOT_RECORDED, $error, $sent->dryRun];
+      }
       return [Result::SENT, NULL, $sent->dryRun];
     }
     $detail = $sent->failure === SendResult::GLIFIC_REJECTED ? $sent->glificMessage : NULL;
     return [$sent->failure, $detail, FALSE];
+  }
+
+  /**
+   * Tick "Is WhatsApp Message Send", trying a second time if the first write fails.
+   *
+   * @return string|null
+   *   NULL once ticked; otherwise the last write's error.
+   */
+  protected static function tick(int $contributionId): ?string {
+    $error = NULL;
+    for ($try = 1; $try <= 2; $try++) {
+      try {
+        Contribution::update(FALSE)
+          ->addValue('Contribution_Details.Is_WhatsApp_Message_Send', TRUE)
+          ->addWhere('id', '=', $contributionId)
+          ->execute();
+        return NULL;
+      }
+      catch (\Throwable $e) {
+        $error = $e->getMessage();
+      }
+    }
+    return $error;
   }
 
   /**
