@@ -3,13 +3,16 @@
 /**
  * Glific answers that aren't an acceptance give a failure with Glific's reason,
  * and the next send still goes: HTTP 500, top-level GraphQL errors, no login.
+ * An HTTP 500 on the final send leaves it unknown whether the message went.
+ * Every Glific call gives up after a while, so one that hangs can't hold the
+ * background worker.
  */
 require_once dirname(__DIR__) . '/lib/check.php';
 
 $sender = new \Civi\WhatsApp\WhatsAppSender();
 $http500 = $sender->sendDocument('9000038997', 'Fivehundred Test', 'http://x/r.pdf', 1, ['Fivehundred Test', 'LOCAL/26-27/3']);
 check_same(FALSE, $http500->sent, 'HTTP 500: not sent');
-check_same('glific_rejected', $http500->failure, 'HTTP 500: failure');
+check_same('unconfirmed', $http500->failure, 'HTTP 500 on the send: the message may have gone');
 check((string) $http500->glificMessage !== '', 'HTTP 500: Glific\'s message is kept');
 
 $graphqlErrors = $sender->sendDocument('9000038996', 'Graphql Test', 'http://x/r.pdf', 1, ['Graphql Test', 'LOCAL/26-27/4']);
@@ -39,3 +42,8 @@ $noLogin = (new \Civi\WhatsApp\WhatsAppSender())->sendDocument('9000038913', 'No
 check_same('glific_rejected', $noLogin->failure, 'no login: failure');
 check(str_contains((string) $noLogin->glificMessage, 'no access token'), 'no login: the reason says so, got ' . check_export($noLogin->glificMessage));
 check_same(0, count(stub_graphql_calls_since($off, 'createAndSendMessage')), 'no login: no message sent');
+
+// Every call gives up: connecting, and waiting for the whole answer.
+$guzzle = (fn() => $this->client)->call(new \CRM\Civiglific\GlificClient());
+check((float) $guzzle->getConfig('connect_timeout') > 0, 'a time limit on connecting, got ' . check_export($guzzle->getConfig('connect_timeout')));
+check((float) $guzzle->getConfig('timeout') > 0 && (float) $guzzle->getConfig('timeout') <= 60, 'a time limit on the whole call, at most a minute, got ' . check_export($guzzle->getConfig('timeout')));

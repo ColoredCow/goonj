@@ -110,7 +110,10 @@ class WhatsAppSender {
 
     $message = $this->client->sendMessage($glificContactId, $media['id'], $templateId, $params);
     if (empty($message['id'])) {
-      return SendResult::failed(SendResult::GLIFIC_REJECTED, $this->join($this->client->getLastErrors()));
+      // No clear answer to the send itself: Glific may have sent it.
+      $errors = $this->client->getLastErrors();
+      $failure = in_array(GlificClient::NO_ANSWER, array_column($errors, 'key'), TRUE) ? SendResult::UNCONFIRMED : SendResult::GLIFIC_REJECTED;
+      return SendResult::failed($failure, $this->join($errors));
     }
 
     \Civi::log()->info('[WhatsApp] message sent via Glific', [

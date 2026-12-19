@@ -24,8 +24,15 @@ class GlificClient {
    */
   protected $lastErrors = [];
 
+  /**
+   * The error key for a call that got no clear answer: a timeout, a dropped
+   * connection, an error from Glific's server. Glific may have acted on it.
+   */
+  const NO_ANSWER = 'no_answer';
+
   public function __construct() {
-    $this->client = new Client();
+    // A call that hangs gives up, so it can't hold the background worker.
+    $this->client = new Client(['connect_timeout' => 10, 'timeout' => 30]);
     // The token is fetched on the first Glific call, so a run with nothing
     // to send never contacts Glific.
     $this->token = NULL;
@@ -85,8 +92,10 @@ class GlificClient {
       return [];
     }
     catch (\Exception $e) {
+      // No clear answer (timeout, dropped connection, HTTP 5xx): Glific may
+      // have acted on the request.
       \Civi::log()->error('Glific API error: ' . $e->getMessage());
-      $this->addErrors([['message' => 'Glific could not be reached: ' . $e->getMessage()]], 'request');
+      $this->addErrors([['message' => 'Glific gave no clear answer: ' . $e->getMessage()]], self::NO_ANSWER);
       return [];
     }
   }
@@ -96,7 +105,9 @@ class GlificClient {
    *
    * @return array
    *   A list of ['key' => string, 'message' => string]: from a request that
-   *   failed (key "request"), from top-level GraphQL errors (key "graphql"),
+   *   was refused or never sent (key "request"), from one that got no clear
+   *   answer (key "no_answer", NO_ANSWER), from top-level GraphQL errors (key
+   *   "graphql"),
    *   or from the errors of a createContact, optinContact, createMessageMedia
    *   or createAndSendMessage mutation (Glific's own keys). Empty when the
    *   last call raised none.

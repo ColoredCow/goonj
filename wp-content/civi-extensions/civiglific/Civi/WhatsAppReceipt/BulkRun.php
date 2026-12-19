@@ -54,6 +54,7 @@ class BulkRun implements UserJobInterface {
     Result::NO_PHONE => 'p',
     Result::INVALID_PHONE => 'i',
     Result::GLIFIC_REJECTED => 'g',
+    Result::UNCONFIRMED => 'q',
     Result::NO_RECEIPT_NUMBER => 'r',
     Result::BUSY => 'b',
     Result::ERROR => 'x',
@@ -208,7 +209,7 @@ class BulkRun implements UserJobInterface {
       $run['results'][$position] = self::LETTERS[$row['reason']] ?? self::LETTERS[Result::ERROR];
       unset($run['details'][$id]);
       $detail = (string) ($row['detail'] ?? '');
-      if (in_array($row['reason'], [Result::GLIFIC_REJECTED, Result::INVALID_PHONE, Result::ERROR], TRUE) && $detail !== '' && !$run['details_cut']) {
+      if (in_array($row['reason'], [Result::GLIFIC_REJECTED, Result::INVALID_PHONE, Result::UNCONFIRMED, Result::ERROR], TRUE) && $detail !== '' && !$run['details_cut']) {
         $run['details'][$id] = mb_substr($detail, 0, self::DETAIL_LENGTH);
       }
       if (strlen(json_encode($metadata)) > self::MAX_METADATA_BYTES) {

@@ -23,6 +23,13 @@ final class SendResult {
    */
   const GLIFIC_REJECTED = 'glific_rejected';
 
+  /**
+   * The final send got no clear answer (a timeout, a dropped connection, an
+   * error from Glific's server), so the message may have gone; glificMessage
+   * says what happened.
+   */
+  const UNCONFIRMED = 'unconfirmed';
+
   private function __construct(
     public readonly bool $sent,
     public readonly bool $dryRun,

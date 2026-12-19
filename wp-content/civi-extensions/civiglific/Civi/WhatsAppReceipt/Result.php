@@ -18,6 +18,7 @@ class Result {
   const NO_PHONE = 'no_phone';
   const INVALID_PHONE = 'invalid_phone';
   const GLIFIC_REJECTED = 'glific_rejected';
+  const UNCONFIRMED = 'unconfirmed';
   const NO_RECEIPT_NUMBER = 'no_receipt_number';
   const BUSY = 'busy';
   const ERROR = 'error';
@@ -47,7 +48,8 @@ class Result {
    * @param string $code
    *   A result code.
    * @param string|null $detail
-   *   Glific's words (glific_rejected, invalid_phone) or the error's (error).
+   *   Glific's words (glific_rejected, invalid_phone), or the error's
+   *   (unconfirmed, error).
    */
   public static function text(string $code, ?string $detail = NULL): string {
     switch ($code) {
@@ -79,6 +81,14 @@ class Result {
       case self::GLIFIC_REJECTED:
         return \CRM_Civiglific_ExtensionUtil::ts('WhatsApp (Glific) did not accept the message: %1', [1 => (string) $detail]);
 
+      case self::UNCONFIRMED:
+        // Glific may have sent it: the answer to the send broke off or was an
+        // error from Glific's server, not a refusal.
+        if (trim((string) $detail) !== '') {
+          return \CRM_Civiglific_ExtensionUtil::ts('The send to Glific broke off before Glific confirmed it (%1). It may still have reached the donor, so check before you send it again', [1 => $detail]);
+        }
+        return \CRM_Civiglific_ExtensionUtil::ts('The send to Glific broke off before Glific confirmed it. It may still have reached the donor, so check before you send it again');
+
       case self::NO_RECEIPT_NUMBER:
         return \CRM_Civiglific_ExtensionUtil::ts('The contribution has no receipt number');
 
@@ -101,31 +111,56 @@ class Result {
    *   A row from ReceiptSender::send().
    */
   public static function singleSendTitle(array $row): string {
-    return $row['reason'] === self::NOT_RECORDED ? \CRM_Civiglific_ExtensionUtil::ts('WhatsApp receipt sent, not recorded') : \CRM_Civiglific_ExtensionUtil::ts('WhatsApp receipt not sent');
+    switch ($row['reason']) {
+      case self::NOT_RECORDED:
+        return \CRM_Civiglific_ExtensionUtil::ts('WhatsApp receipt sent, not recorded');
+
+      case self::UNCONFIRMED:
+        return \CRM_Civiglific_ExtensionUtil::ts('WhatsApp receipt may have been sent');
+
+      default:
+        return \CRM_Civiglific_ExtensionUtil::ts('WhatsApp receipt not sent');
+    }
   }
 
   /**
    * The pop-up message after a single send from the contribution form failed.
    *
+   * CiviCRM shows the pop-up as HTML, so the donor's name, the receipt number
+   * and Glific's words are escaped: a name typed on an online donation form
+   * mustn't run in the browser of the staff member who saves the contribution.
+   *
    * @param array $row
    *   A row from ReceiptSender::send().
    */
   public static function singleSendMessage(array $row): string {
-    $receiptNo = (string) ($row['invoice_number'] ?? '');
-    $name = (string) ($row['display_name'] ?? '');
+    $receiptNo = self::html($row['invoice_number'] ?? '');
+    $name = self::html($row['display_name'] ?? '');
+    $detail = $row['detail'] ?? NULL;
     switch ($row['reason']) {
       case self::NO_PHONE:
         return \CRM_Civiglific_ExtensionUtil::ts("The receipt %1 wasn't sent on WhatsApp: No phone number on the contact. Add a phone number to %2, then save this contribution again to send it.", [1 => $receiptNo, 2 => $name]);
 
       case self::INVALID_PHONE:
-        return \CRM_Civiglific_ExtensionUtil::ts("The receipt %1 wasn't sent on WhatsApp: %3. Correct the phone number of %2, then save this contribution again to send it.", [1 => $receiptNo, 2 => $name, 3 => self::text(self::INVALID_PHONE, $row['detail'] ?? NULL)]);
+        return \CRM_Civiglific_ExtensionUtil::ts("The receipt %1 wasn't sent on WhatsApp: %3. Correct the phone number of %2, then save this contribution again to send it.", [1 => $receiptNo, 2 => $name, 3 => self::html(self::text(self::INVALID_PHONE, $detail))]);
 
       case self::NOT_RECORDED:
         return \CRM_Civiglific_ExtensionUtil::ts("The receipt %1 was sent on WhatsApp, but the CRM could not record it as sent. Don't send it again: set Is WhatsApp Message Send to Yes on this contribution.", [1 => $receiptNo]);
 
+      case self::UNCONFIRMED:
+        return \CRM_Civiglific_ExtensionUtil::ts('The send of receipt %1 to Glific broke off before Glific confirmed it (%2), so it may still have reached the donor. Check before you save this contribution again, because saving sends it again. If it reached them, set Is WhatsApp Message Send to Yes.', [1 => $receiptNo, 2 => self::html($detail ?? '')]);
+
       default:
-        return \CRM_Civiglific_ExtensionUtil::ts("The receipt %1 wasn't sent on WhatsApp: %2. Save this contribution again to try again.", [1 => $receiptNo, 2 => $row['reason_text'] ?? self::text($row['reason'], $row['detail'] ?? NULL)]);
+        return \CRM_Civiglific_ExtensionUtil::ts("The receipt %1 wasn't sent on WhatsApp: %2. Save this contribution again to try again.", [1 => $receiptNo, 2 => self::html($row['reason_text'] ?? self::text($row['reason'], $detail))]);
     }
+  }
+
+  /**
+   * Text made safe to show as HTML. An entity already in it (a name saved
+   * through APIv3 has its < and > encoded) is kept, not encoded twice.
+   */
+  private static function html($text): string {
+    return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8', FALSE);
   }
 
 }
