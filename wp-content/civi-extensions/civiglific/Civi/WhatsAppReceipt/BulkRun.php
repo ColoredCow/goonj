@@ -248,9 +248,10 @@ class BulkRun implements UserJobInterface {
     $finished = self::isFinished($job);
     $codes = self::codes($run, $finished);
     $order = array_flip(array_keys(self::LETTERS));
+    $position = array_flip($run['ids']);
     $listed = array_filter($codes, fn($code) => $code !== Result::SENT);
-    uksort($listed, function ($a, $b) use ($listed, $order, $run) {
-      return [$order[$listed[$a]], array_search($a, $run['ids'], TRUE)] <=> [$order[$listed[$b]], array_search($b, $run['ids'], TRUE)];
+    uksort($listed, function ($a, $b) use ($listed, $order, $position) {
+      return [$order[$listed[$a]], $position[$a]] <=> [$order[$listed[$b]], $position[$b]];
     });
     $contributions = $listed ? ReceiptRules::load(array_keys($listed)) : [];
     $rows = [];
