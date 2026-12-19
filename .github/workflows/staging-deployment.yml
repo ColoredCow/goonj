@@ -3,22 +3,34 @@ on:
   push:
     branches: dev
 
+concurrency:
+  group: staging-deployment
+  cancel-in-progress: false
+
 jobs:
   deploy:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: web, host_secret: SSH_HOST, via_web: false }
+          # The worker has no Elastic IP (its public IP changes on every
+          # stop/start), so reach its private IP through the web box.
+          - { name: worker, host_secret: SSH_WORKER_HOST, via_web: true }
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: SSH and deploy
+      - name: Deploy to ${{ matrix.name }}
         uses: appleboy/ssh-action@v1.0.3
         env:
           SSH_BUILD_DIRECTORY: ${{ secrets.SSH_BUILD_DIRECTORY }}
         with:
-          host: ${{ secrets.SSH_HOST }}
+          host: ${{ secrets[matrix.host_secret] }}
           username: ${{ secrets.SSH_USERNAME }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
+          proxy_host: ${{ matrix.via_web && secrets.SSH_HOST || '' }}
+          proxy_username: ${{ secrets.SSH_USERNAME }}
+          proxy_key: ${{ secrets.SSH_PRIVATE_KEY }}
           envs: SSH_BUILD_DIRECTORY
           script_stop: true
           script: |
@@ -31,4 +43,3 @@ jobs:
             rm -f .git/index.lock 2>/dev/null || true
             git fetch --prune origin dev
             git reset --hard origin/dev
-
