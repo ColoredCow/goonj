@@ -96,11 +96,7 @@ class BulkRun implements UserJobInterface {
     if (!$ids) {
       throw new \CRM_Core_Exception(E::ts('No contributions selected.'));
     }
-    $max = self::maxContributions($ids);
-    if (count($ids) > $max) {
-      // Marked to show: CiviCRM otherwise shows staff without "view debug output" only "Sorry an error occurred".
-      throw new \CRM_Core_Exception(E::ts('Too many contributions for one run: %1 selected. Select at most %2 at a time, and send the rest in another run.', [1 => count($ids), 2 => $max]), 0, ['show_detailed_error' => TRUE]);
-    }
+    self::refuseIfTooMany($ids);
     $tx = new \CRM_Core_Transaction();
     try {
       $jobId = (int) UserJob::create(FALSE)
@@ -133,6 +129,19 @@ class BulkRun implements UserJobInterface {
       'user_job_id' => $jobId,
       'url' => \CRM_Utils_System::url('civicrm/whatsapp-receipts/run', ['id' => $jobId], TRUE, NULL, FALSE),
     ];
+  }
+
+  /**
+   * Refuses a selection too large for one run, with a message staff can act on.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public static function refuseIfTooMany(array $ids): void {
+    $max = self::maxContributions($ids);
+    if (count($ids) > $max) {
+      // Marked to show: CiviCRM otherwise shows staff without "view debug output" only "Sorry an error occurred".
+      throw new \CRM_Core_Exception(E::ts('Too many contributions for one run: %1 selected. Select at most %2 at a time, and send the rest in another run.', [1 => count($ids), 2 => $max]), 0, ['show_detailed_error' => TRUE]);
+    }
   }
 
   /**
