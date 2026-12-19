@@ -22,6 +22,9 @@ class Start extends AbstractAction {
    */
   protected $contributionIds = [];
 
+  /**
+   *
+   */
   public function _run(Result $result) {
     $result[] = BulkRun::start($this->contributionIds);
   }

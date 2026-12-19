@@ -2,8 +2,6 @@
 
 namespace Civi\WhatsAppReceipt;
 
-use CRM_Civiglific_ExtensionUtil as E;
-
 /**
  * What became of one WhatsApp receipt, and the words for it.
  *
@@ -57,37 +55,37 @@ class Result {
         return '';
 
       case self::NOT_RECORDED:
-        return E::ts("Sent on WhatsApp, but the CRM could not record it as sent. Don't send it again: set Is WhatsApp Message Send to Yes on this contribution");
+        return \CRM_Civiglific_ExtensionUtil::ts("Sent on WhatsApp, but the CRM could not record it as sent. Don't send it again: set Is WhatsApp Message Send to Yes on this contribution");
 
       case self::NOT_COMPLETED:
-        return E::ts('Contribution is not Completed');
+        return \CRM_Civiglific_ExtensionUtil::ts('Contribution is not Completed');
 
       case self::ALREADY_SENT:
-        return E::ts('WhatsApp receipt already sent');
+        return \CRM_Civiglific_ExtensionUtil::ts('WhatsApp receipt already sent');
 
       case self::HAS_EMAIL:
-        return E::ts('Contact has an email address (the receipt goes by email instead)');
+        return \CRM_Civiglific_ExtensionUtil::ts('Contact has an email address (the receipt goes by email instead)');
 
       case self::NO_PHONE:
-        return E::ts('No phone number on the contact');
+        return \CRM_Civiglific_ExtensionUtil::ts('No phone number on the contact');
 
       case self::INVALID_PHONE:
-        return E::ts('Phone number rejected by WhatsApp as invalid');
+        return \CRM_Civiglific_ExtensionUtil::ts('Phone number rejected by WhatsApp as invalid');
 
       case self::GLIFIC_REJECTED:
-        return E::ts('WhatsApp (Glific) did not accept the message: %1', [1 => (string) $detail]);
+        return \CRM_Civiglific_ExtensionUtil::ts('WhatsApp (Glific) did not accept the message: %1', [1 => (string) $detail]);
 
       case self::NO_RECEIPT_NUMBER:
-        return E::ts('The contribution has no receipt number');
+        return \CRM_Civiglific_ExtensionUtil::ts('The contribution has no receipt number');
 
       case self::BUSY:
-        return E::ts('This receipt is being sent by someone else right now. Run the action again to check it');
+        return \CRM_Civiglific_ExtensionUtil::ts('This receipt is being sent by someone else right now. Run the action again to check it');
 
       case self::ERROR:
-        return E::ts('The CRM could not send this receipt: %1', [1 => (string) $detail]);
+        return \CRM_Civiglific_ExtensionUtil::ts('The CRM could not send this receipt: %1', [1 => (string) $detail]);
 
       case self::NOT_REACHED:
-        return E::ts('The CRM stopped before it could record this receipt as sent. It may still have reached the donor, so check before you send it again');
+        return \CRM_Civiglific_ExtensionUtil::ts('The CRM stopped before it could record this receipt as sent. It may still have reached the donor, so check before you send it again');
     }
     throw new \InvalidArgumentException("Unknown WhatsApp receipt result: $code");
   }
@@ -99,7 +97,7 @@ class Result {
    *   A row from ReceiptSender::send().
    */
   public static function singleSendTitle(array $row): string {
-    return $row['reason'] === self::NOT_RECORDED ? E::ts('WhatsApp receipt sent, not recorded') : E::ts('WhatsApp receipt not sent');
+    return $row['reason'] === self::NOT_RECORDED ? \CRM_Civiglific_ExtensionUtil::ts('WhatsApp receipt sent, not recorded') : \CRM_Civiglific_ExtensionUtil::ts('WhatsApp receipt not sent');
   }
 
   /**
@@ -113,16 +111,16 @@ class Result {
     $name = (string) ($row['display_name'] ?? '');
     switch ($row['reason']) {
       case self::NO_PHONE:
-        return E::ts("The receipt %1 wasn't sent on WhatsApp: No phone number on the contact. Add a phone number to %2, then save this contribution again to send it.", [1 => $receiptNo, 2 => $name]);
+        return \CRM_Civiglific_ExtensionUtil::ts("The receipt %1 wasn't sent on WhatsApp: No phone number on the contact. Add a phone number to %2, then save this contribution again to send it.", [1 => $receiptNo, 2 => $name]);
 
       case self::INVALID_PHONE:
-        return E::ts("The receipt %1 wasn't sent on WhatsApp: Phone number rejected by WhatsApp as invalid. Correct the phone number of %2, then save this contribution again to send it.", [1 => $receiptNo, 2 => $name]);
+        return \CRM_Civiglific_ExtensionUtil::ts("The receipt %1 wasn't sent on WhatsApp: Phone number rejected by WhatsApp as invalid. Correct the phone number of %2, then save this contribution again to send it.", [1 => $receiptNo, 2 => $name]);
 
       case self::NOT_RECORDED:
-        return E::ts("The receipt %1 was sent on WhatsApp, but the CRM could not record it as sent. Don't send it again: set Is WhatsApp Message Send to Yes on this contribution.", [1 => $receiptNo]);
+        return \CRM_Civiglific_ExtensionUtil::ts("The receipt %1 was sent on WhatsApp, but the CRM could not record it as sent. Don't send it again: set Is WhatsApp Message Send to Yes on this contribution.", [1 => $receiptNo]);
 
       default:
-        return E::ts("The receipt %1 wasn't sent on WhatsApp: %2. Save this contribution again to try again.", [1 => $receiptNo, 2 => $row['reason_text'] ?? self::text($row['reason'], $row['detail'] ?? NULL)]);
+        return \CRM_Civiglific_ExtensionUtil::ts("The receipt %1 wasn't sent on WhatsApp: %2. Save this contribution again to try again.", [1 => $receiptNo, 2 => $row['reason_text'] ?? self::text($row['reason'], $row['detail'] ?? NULL)]);
     }
   }
 

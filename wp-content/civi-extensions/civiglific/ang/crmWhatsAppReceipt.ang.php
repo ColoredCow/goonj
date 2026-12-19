@@ -1,6 +1,11 @@
 <?php
-// The "Send Receipt via WhatsApp" action's dialog on SearchKit searches
-// (Civi\WhatsAppReceipt\ReceiptAccess).
+
+/**
+ * @file
+ * The "Send Receipt via WhatsApp" action's dialog on SearchKit searches.
+ *
+ * Offered by Civi\WhatsAppReceipt\ReceiptAccess.
+ */
 
 use Civi\WhatsAppReceipt\ReceiptAccess;
 

@@ -28,6 +28,9 @@ class Check extends AbstractAction {
    */
   protected $contributionIds = [];
 
+  /**
+   *
+   */
   public function _run(Result $result) {
     $ids = array_values(array_unique(array_map('intval', $this->contributionIds)));
     // Refused here as the start would refuse it, before reading thousands of rows.

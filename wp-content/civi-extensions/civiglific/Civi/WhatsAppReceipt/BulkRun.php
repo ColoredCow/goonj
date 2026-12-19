@@ -4,7 +4,6 @@ namespace Civi\WhatsAppReceipt;
 
 use Civi\Api4\UserJob;
 use Civi\UserJob\UserJobInterface;
-use CRM_Civiglific_ExtensionUtil as E;
 
 /**
  * A bulk send of WhatsApp receipts, run in the background.
@@ -64,12 +63,15 @@ class BulkRun implements UserJobInterface {
     Result::HAS_EMAIL => 'e',
   ];
 
+  /**
+   *
+   */
   public static function getUserJobInfo(): array {
     return [
       [
         'id' => self::JOB_TYPE,
         'name' => self::JOB_TYPE,
-        'label' => E::ts('WhatsApp receipts'),
+        'label' => \CRM_Civiglific_ExtensionUtil::ts('WhatsApp receipts'),
         'entity' => 'Contribution',
         'url' => 'civicrm/whatsapp-receipts/run',
       ],
@@ -94,7 +96,7 @@ class BulkRun implements UserJobInterface {
   public static function start(array $contributionIds): array {
     $ids = array_values(array_unique(array_filter(array_map('intval', $contributionIds))));
     if (!$ids) {
-      throw new \CRM_Core_Exception(E::ts('No contributions selected.'));
+      throw new \CRM_Core_Exception(\CRM_Civiglific_ExtensionUtil::ts('No contributions selected.'));
     }
     self::refuseIfTooMany($ids);
     $tx = new \CRM_Core_Transaction();
@@ -118,7 +120,7 @@ class BulkRun implements UserJobInterface {
       foreach ($ids as $id) {
         $queue->createItem(new \CRM_Queue_Task([self::class, 'runItem'], [$jobId, $id], 'Contribution ' . $id));
       }
-      (new \CRM_Queue_Runner(['queue' => $queue, 'title' => E::ts('Send receipts on WhatsApp')]))->startBackgroundRun();
+      (new \CRM_Queue_Runner(['queue' => $queue, 'title' => \CRM_Civiglific_ExtensionUtil::ts('Send receipts on WhatsApp')]))->startBackgroundRun();
     }
     catch (\Throwable $e) {
       $tx->rollback();
@@ -140,7 +142,7 @@ class BulkRun implements UserJobInterface {
     $max = self::maxContributions($ids);
     if (count($ids) > $max) {
       // Marked to show: CiviCRM otherwise shows staff without "view debug output" only "Sorry an error occurred".
-      throw new \CRM_Core_Exception(E::ts('Too many contributions for one run: %1 selected. Select at most %2 at a time, and send the rest in another run.', [1 => count($ids), 2 => $max]), 0, ['show_detailed_error' => TRUE]);
+      throw new \CRM_Core_Exception(\CRM_Civiglific_ExtensionUtil::ts('Too many contributions for one run: %1 selected. Select at most %2 at a time, and send the rest in another run.', [1 => count($ids), 2 => $max]), 0, ['show_detailed_error' => TRUE]);
     }
   }
 
@@ -255,7 +257,7 @@ class BulkRun implements UserJobInterface {
     foreach ($listed as $id => $code) {
       $detail = $run['details'][$id] ?? NULL;
       if ($detail === NULL && in_array($code, [Result::GLIFIC_REJECTED, Result::ERROR], TRUE)) {
-        $detail = E::ts("see the CRM's log");
+        $detail = \CRM_Civiglific_ExtensionUtil::ts("see the CRM's log");
       }
       $contribution = $contributions[$id] ?? [];
       $rows[] = [
@@ -334,6 +336,9 @@ class BulkRun implements UserJobInterface {
     return $job;
   }
 
+  /**
+   *
+   */
   private static function isFinished(array $job): bool {
     return !in_array($job['status_id:name'], ['draft', 'scheduled', 'in_progress'], TRUE);
   }
@@ -358,6 +363,9 @@ class BulkRun implements UserJobInterface {
     return $codes;
   }
 
+  /**
+   *
+   */
   private static function counts(array $codes): array {
     $counts = ['sent' => 0, 'skipped' => 0, 'failed' => 0];
     foreach ($codes as $code) {

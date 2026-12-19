@@ -2,6 +2,7 @@
 
 namespace Civi\WhatsAppReceipt;
 
+use Civi\CollectionCampService;
 use Civi\Api4\Contribution;
 use Civi\WhatsApp\SendResult;
 use Civi\WhatsApp\WhatsAppSender;
@@ -205,7 +206,7 @@ class ReceiptSender {
   protected static function generateReceiptNumber(int $contributionId): void {
     try {
       $ref = (object) ['id' => $contributionId];
-      \Civi\CollectionCampService::generateInvoiceNumber('edit', 'Contribution', $contributionId, $ref);
+      CollectionCampService::generateInvoiceNumber('edit', 'Contribution', $contributionId, $ref);
     }
     catch (\Throwable $e) {
       \Civi::log()->error('[WhatsAppReceipt] receipt number for contribution {id}: {message}', [

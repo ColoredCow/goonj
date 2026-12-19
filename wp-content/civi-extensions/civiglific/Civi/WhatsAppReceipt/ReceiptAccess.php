@@ -5,7 +5,6 @@ namespace Civi\WhatsAppReceipt;
 use Civi\Core\Event\GenericHookEvent;
 use Civi\Core\Service\AutoSubscriber;
 use Civi\WhatsApp\WhatsAppSender;
-use CRM_Civiglific_ExtensionUtil as E;
 
 /**
  * Who may send WhatsApp receipts in bulk, and from which searches.
@@ -38,6 +37,9 @@ class ReceiptAccess extends AutoSubscriber {
    */
   const TASK = 'whatsapp_receipt';
 
+  /**
+   *
+   */
   public static function getSubscribedEvents() {
     return [
       '&hook_civicrm_permission' => 'declarePermission',
@@ -51,8 +53,8 @@ class ReceiptAccess extends AutoSubscriber {
    */
   public static function declarePermission(&$permissions): void {
     $permissions[self::PERMISSION] = [
-      'label' => E::ts('CiviCRM: send WhatsApp receipts in bulk'),
-      'description' => E::ts('Send contribution receipts on WhatsApp from a search, and see the runs. Granted to HO Account and CiviCRM Admin in code.'),
+      'label' => \CRM_Civiglific_ExtensionUtil::ts('CiviCRM: send WhatsApp receipts in bulk'),
+      'description' => \CRM_Civiglific_ExtensionUtil::ts('Send contribution receipts on WhatsApp from a search, and see the runs. Granted to HO Account and CiviCRM Admin in code.'),
     ];
   }
 
@@ -79,7 +81,7 @@ class ReceiptAccess extends AutoSubscriber {
       return;
     }
     $event->tasks['Contribution'][self::TASK] = [
-      'title' => E::ts('Send Receipt via WhatsApp'),
+      'title' => \CRM_Civiglific_ExtensionUtil::ts('Send Receipt via WhatsApp'),
       'icon' => 'fa-brands fa-whatsapp',
       'module' => 'crmWhatsAppReceipt',
       'uiDialog' => ['templateUrl' => '~/crmWhatsAppReceipt/whatsAppReceiptTask.html'],
