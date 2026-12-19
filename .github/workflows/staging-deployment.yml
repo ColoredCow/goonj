@@ -1,7 +1,7 @@
 name: staging-deployment
 on:
   push:
-    branches: [dev, feature/staging-deploy-worker] # TEMP: test run, removed in next commit
+    branches: dev
 
 concurrency:
   group: staging-deployment
