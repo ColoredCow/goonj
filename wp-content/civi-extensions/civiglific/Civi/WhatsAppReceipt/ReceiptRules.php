@@ -21,7 +21,7 @@ class ReceiptRules {
    * @return array
    *   Keyed by contribution id; each row has id, contact_id, status (name),
    *   invoice_number, is_sent, has_email (any email address that isn't empty),
-   *   phone (the contact's first phone row, as stored), display_name,
+   *   phone (the contact's primary phone, as stored), display_name,
    *   total_amount, currency and page_name. An id that doesn't exist has no row.
    */
   public static function load(array $contributionIds): array {
@@ -31,8 +31,8 @@ class ReceiptRules {
     }
     $rows = Contribution::get(FALSE)
       ->addSelect('id', 'contact_id', 'contribution_status_id:name', 'invoice_number', 'Contribution_Details.Is_WhatsApp_Message_Send', 'contact_id.display_name', 'total_amount', 'currency', 'contribution_page_id:name')
-      ->addSelect('GROUP_FIRST(phone.phone ORDER BY phone.id ASC) AS first_phone', 'COUNT(DISTINCT email.id) AS email_count')
-      ->addJoin('Phone AS phone', 'LEFT', ['phone.contact_id', '=', 'contact_id'])
+      ->addSelect('GROUP_FIRST(phone.phone ORDER BY phone.id ASC) AS primary_phone', 'COUNT(DISTINCT email.id) AS email_count')
+      ->addJoin('Phone AS phone', 'LEFT', ['phone.contact_id', '=', 'contact_id'], ['phone.is_primary', '=', TRUE])
       ->addJoin('Email AS email', 'LEFT', ['email.contact_id', '=', 'contact_id'], ['email.email', 'IS NOT EMPTY'])
       ->addWhere('id', 'IN', $contributionIds)
       ->addGroupBy('id')
@@ -46,7 +46,7 @@ class ReceiptRules {
         'invoice_number' => $row['invoice_number'],
         'is_sent' => !empty($row['Contribution_Details.Is_WhatsApp_Message_Send']),
         'has_email' => !empty($row['email_count']),
-        'phone' => $row['first_phone'],
+        'phone' => $row['primary_phone'],
         'display_name' => $row['contact_id.display_name'],
         'total_amount' => $row['total_amount'],
         'currency' => $row['currency'],
