@@ -119,55 +119,63 @@ foreach ($teams as $team) {
 }
 if (!$chapter) {
   echo "Chapter logins: no chapter team with a contacts group, so none was given a chapter\n";
-  return;
 }
-
-$inTeam = 0;
-foreach (array_keys($snapshot['wordpress_roles']['roles'] ?? []) as $role) {
-  $user = str_contains($role, 'chapter') ? get_user_by('login', $role) : FALSE;
-  $contactId = $user ? CRM_Core_BAO_UFMatch::getContactId($user->ID) : NULL;
-  if (!$contactId) {
-    continue;
-  }
-  \Civi\Api4\GroupContact::save(FALSE)
-    ->setMatch(['group_id', 'contact_id'])
-    ->addRecord(['group_id' => $chapter['team']['id'], 'contact_id' => $contactId, 'status' => 'Added'])
-    ->execute();
-  $inTeam++;
-}
-
-// [first name, phone or NULL, amount given (Monetary, completed)]
-$chapterPeople = [
-  ['Lata', '9000000011', 500],
-  ['Dev', NULL, 800],
-];
-foreach ($chapterPeople as [$first, $phone, $amount]) {
-  $email = strtolower($first) . '@goonj.test';
-  $contactId = \Civi\Api4\Contact::get(FALSE)->addWhere('email_primary.email', '=', $email)->execute()->first()['id'] ?? NULL;
-  if (!$contactId) {
-    $create = \Civi\Api4\Contact::create(FALSE)
-      ->addValue('contact_type', 'Individual')
-      ->addValue('first_name', $first)
-      ->addValue('last_name', 'Test')
-      ->addValue('email_primary.email', $email);
-    if ($phone) {
-      $create->addValue('phone_primary.phone', $phone);
+else {
+  // The chapter roles are the production roles with "chapter" in their
+  // name: today mmt_and_accounts_chapter_team, project_team_chapter and
+  // urban_ops_and_accounts_chapter_team. One added later is picked up too.
+  $inTeam = 0;
+  foreach (array_keys($snapshot['wordpress_roles']['roles'] ?? []) as $role) {
+    $user = str_contains($role, 'chapter') ? get_user_by('login', $role) : FALSE;
+    $contactId = $user ? CRM_Core_BAO_UFMatch::getContactId($user->ID) : NULL;
+    if (!$contactId) {
+      continue;
     }
-    $contactId = $create->execute()->first()['id'];
-    \Civi\Api4\Contribution::create(FALSE)
-      ->addValue('contact_id', $contactId)
-      ->addValue('financial_type_id:name', 'Donation')
-      ->addValue('total_amount', $amount)
-      ->addValue('contribution_status_id:name', 'Completed')
-      ->addValue('payment_instrument_id:name', 'Cash')
-      ->addValue('receive_date', 'now')
+    \Civi\Api4\GroupContact::save(FALSE)
+      ->setMatch(['group_id', 'contact_id'])
+      ->addRecord(['group_id' => $chapter['team']['id'], 'contact_id' => $contactId, 'status' => 'Added'])
+      ->execute();
+    $inTeam++;
+  }
+
+  // [first name, phone or NULL, amount given (Monetary, completed)]
+  $chapterPeople = [
+    ['Lata', '9000000011', 500],
+    ['Dev', NULL, 800],
+  ];
+  foreach ($chapterPeople as [$first, $phone, $amount]) {
+    $email = strtolower($first) . '@goonj.test';
+    $contactId = \Civi\Api4\Contact::get(FALSE)->addWhere('email_primary.email', '=', $email)->execute()->first()['id'] ?? NULL;
+    if (!$contactId) {
+      $create = \Civi\Api4\Contact::create(FALSE)
+        ->addValue('contact_type', 'Individual')
+        ->addValue('first_name', $first)
+        ->addValue('last_name', 'Test')
+        ->addValue('email_primary.email', $email);
+      if ($phone) {
+        $create->addValue('phone_primary.phone', $phone);
+      }
+      $contactId = $create->execute()->first()['id'];
+    }
+    // The donation is checked on its own, so a run that stopped after
+    // making the donor still gives them their donation.
+    if (!\Civi\Api4\Contribution::get(FALSE)->selectRowCount()->addWhere('contact_id', '=', $contactId)->execute()->count()) {
+      \Civi\Api4\Contribution::create(FALSE)
+        ->addValue('contact_id', $contactId)
+        ->addValue('financial_type_id:name', 'Donation')
+        ->addValue('total_amount', $amount)
+        ->addValue('contribution_status_id:name', 'Completed')
+        ->addValue('payment_instrument_id:name', 'Cash')
+        ->addValue('receive_date', 'now')
+        ->execute();
+    }
+    \Civi\Api4\GroupContact::save(FALSE)
+      ->setMatch(['group_id', 'contact_id'])
+      ->addRecord(['group_id' => $chapter['contacts']['id'], 'contact_id' => $contactId, 'status' => 'Added'])
       ->execute();
   }
-  \Civi\Api4\GroupContact::save(FALSE)
-    ->setMatch(['group_id', 'contact_id'])
-    ->addRecord(['group_id' => $chapter['contacts']['id'], 'contact_id' => $contactId, 'status' => 'Added'])
-    ->execute();
+  // CiviCRM keeps who may see whom in a cache, which a run on a copy
+  // already in use leaves stale.
+  CRM_ACL_BAO_Cache::resetCache();
+  echo "Chapter logins: $inTeam in {$chapter['team']['title']}; " . count($chapterPeople) . " made-up donors in {$chapter['contacts']['title']}\n";
 }
-// CiviCRM keeps who may see whom in a cache, which a run on a copy already in use leaves stale.
-CRM_ACL_BAO_Cache::resetCache();
-echo "Chapter logins: $inTeam in {$chapter['team']['title']}; " . count($chapterPeople) . " made-up donors in {$chapter['contacts']['title']}\n";
