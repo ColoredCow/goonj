@@ -10,14 +10,15 @@ use Civi\WhatsApp\WhatsAppSender;
 use CRM\Civiglific\GlificClient;
 
 /**
- * Sends one contribution's receipt on WhatsApp, for the single send from the
- * contribution form and for the bulk send alike.
+ * Sends one contribution's receipt on WhatsApp.
  *
- * It takes a lock on the contribution, checks it again, makes the PDF, sends it,
- * and ticks "Is WhatsApp Message Send" only when Glific accepts the message (or
- * test mode holds it back). If the tick can't be written, the result says the
- * receipt went but isn't recorded, never that it wasn't sent. A failure is logged. Nothing else is changed: not
- * "Send Receipt via WhatsApp", and no activity is added.
+ * For the single send from the contribution form and the bulk send alike: it
+ * takes a lock on the contribution, checks it again, makes the PDF, sends it,
+ * and ticks "Is WhatsApp Message Send" only when Glific accepts the message
+ * (or test mode holds it back). If the tick can't be written, the result says
+ * the receipt went but isn't recorded, never that it wasn't sent. A failure is
+ * logged. Nothing else is changed: not "Send Receipt via WhatsApp", and no
+ * activity is added.
  */
 class ReceiptSender {
 
