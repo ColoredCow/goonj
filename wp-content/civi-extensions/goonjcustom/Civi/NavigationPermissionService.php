@@ -14,10 +14,7 @@ class NavigationPermissionService extends AutoSubscriber {
    */
   public static function getSubscribedEvents() {
     return [
-      '&hook_civicrm_navigationMenu' => [
-        ['hideNavForRoles'],
-        ['hideChapterBackendReport'],
-      ],
+      '&hook_civicrm_navigationMenu' => ['hideNavForRoles'],
       '&hook_civicrm_pageRun' => [
         ['hideButtonsForMMT'],
         ['hideAPIKeyTab'],
@@ -28,40 +25,6 @@ class NavigationPermissionService extends AutoSubscriber {
       ],
       '&hook_civicrm_alterBundle' => ['addQuickSearchBlankEnterGuard'],
     ];
-  }
-
-  /**
-   * Shows the "Chapter Backend Report" item of the Contributions menu only to
-   * the chapter accounts roles. Every other non-admin role, HO Account
-   * included, does not see it.
-   */
-  public function hideChapterBackendReport(&$params) {
-    if (\CRM_Core_Permission::check('admin')) {
-      return;
-    }
-
-    $rolesThatSeeReport = [
-      'mmt_and_accounts_chapter_team',
-      'urban_ops_and_accounts_chapter_team',
-      'account_team',
-      'project_ho_and_accounts',
-    ];
-    foreach ($rolesThatSeeReport as $role) {
-      if (\CRM_Core_Permission::check($role)) {
-        return;
-      }
-    }
-
-    foreach ($params as &$menu) {
-      if (($menu['attributes']['name'] ?? '') !== 'Contributions' || empty($menu['child'])) {
-        continue;
-      }
-      foreach ($menu['child'] as &$child) {
-        if (($child['attributes']['name'] ?? '') === 'Chapter Backend Report') {
-          $child['attributes']['active'] = 0;
-        }
-      }
-    }
   }
 
   /**
@@ -391,6 +354,7 @@ class NavigationPermissionService extends AutoSubscriber {
           'S2S Institution Dropping Center',
           'NJPC Individual Goonj Activities',
           'S2S Institution Goonj Activities',
+          'Chapter Backend Report',
         ],
       ],
       'communications_team' => [
