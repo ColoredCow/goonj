@@ -68,7 +68,7 @@ The Playwright tests in `playwright/e2e/` don't run here yet. They open staging'
 
 The plugins that call out (Wordfence, WP Mail SMTP, WP Sentry) stay off.
 
-What the Glific stand-in refuses. The number is the phone in `createContact` and `optinContact`, and the `receiverId` in `createAndSendMessage`; anything else is accepted.
+What the Glific stand-in refuses. The number is the phone in `contacts`, `createContact` and `optinContact`, and the `receiverId` in `createAndSendMessage`; anything else is accepted.
 
 | Number or flag | The stand-in answers |
 |---|---|
@@ -77,6 +77,8 @@ What the Glific stand-in refuses. The number is the phone in `createContact` and
 | Ends `98` | `createAndSendMessage`: waits 3 seconds, then accepts, so two sends can overlap |
 | Ends `97` | `createAndSendMessage`: HTTP 500 |
 | Ends `96` | `createAndSendMessage`: no data, and a top-level GraphQL error |
+| Ends `95` | `createAndSendMessage`: no message, and an error that quotes the number |
+| Ends `94` | The contact lookup by phone (`contacts`): HTTP 500. `createContact`: no contact, and an error with key `phone`, "has already been taken", as for a contact Glific already has |
 | The file `local/stubs/refuse-login` exists (git ignores it) | Login and renewal: an error and no token |
 
 ## Checks

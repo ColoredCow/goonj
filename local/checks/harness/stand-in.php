@@ -37,6 +37,14 @@ $r = $graphql($send, $message('919000038996'));
 check(array_key_exists('data', $r['json'] ?? []) && $r['json']['data'] === NULL, 'createAndSendMessage 919000038996: data is null');
 check_same('Internal error (stand-in)', $r['json']['errors'][0]['message'] ?? NULL, 'createAndSendMessage 919000038996: top-level errors');
 
+$lookup = 'query GetContactByPhone($phone: String!) { contacts(filter: { phone: $phone }) { id name phone } }';
+$r = $graphql($lookup, ['phone' => '919000038994']);
+check_same(500, $r['status'], 'contacts 919000038994: HTTP status');
+$r = $graphql($lookup, ['phone' => '919000038901']);
+check_same([], $r['json']['data']['contacts'] ?? NULL, 'contacts 919000038901: no contact');
+$r = $graphql($createContact, ['input' => ['name' => 'Known Test', 'phone' => '919000038994']]);
+check_same(['phone', 'Phone has already been taken (stand-in)'], [$r['json']['data']['createContact']['errors'][0]['key'] ?? NULL, $r['json']['data']['createContact']['errors'][0]['message'] ?? NULL], 'createContact 919000038994: already taken');
+
 $started = microtime(TRUE);
 $r = $graphql($send, $message('919000038998'));
 check(microtime(TRUE) - $started >= 3, 'createAndSendMessage 919000038998: answers after 3 s');

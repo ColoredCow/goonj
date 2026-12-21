@@ -19,6 +19,9 @@ if (!getenv('GOONJ_LOCAL')) {
  *   ends 97                createAndSendMessage: HTTP 500
  *   ends 96                createAndSendMessage: top-level GraphQL errors, no data
  *   ends 95                createAndSendMessage: refused, with an error that quotes the number
+ *   ends 94                contacts (the lookup by phone): HTTP 500; createContact: error
+ *                          with key "phone", "has already been taken", as for a contact
+ *                          Glific already has
  *   the file refuse-login  login and renewal answer an error and no token
  * A contact's id is its phone number, so a send can be matched to a number.
  */
@@ -58,7 +61,17 @@ if (str_ends_with($path, '/glific/api/') || str_ends_with($path, '/glific/api'))
       echo json_encode(['data' => [$op => ['contact' => NULL, 'errors' => [['key' => 'phone', 'message' => 'Phone has invalid format (stand-in)']]]]]);
       return;
     }
+    if ($op === 'createContact' && str_ends_with($phone, '94')) {
+      echo json_encode(['data' => [$op => ['contact' => NULL, 'errors' => [['key' => 'phone', 'message' => 'Phone has already been taken (stand-in)']]]]]);
+      return;
+    }
     echo json_encode(['data' => [$op => ['contact' => ['id' => $phone, 'name' => $input['name'] ?? $variables['name'] ?? 'Test', 'phone' => $phone], 'errors' => NULL]]]);
+    return;
+  }
+  // The contact lookup by phone: a number ending 94 gets no answer.
+  if ($is('contacts') && str_ends_with((string) ($variables['phone'] ?? ''), '94')) {
+    http_response_code(500);
+    echo json_encode(['error' => 'Internal server error (stand-in)']);
     return;
   }
   // createAndSendMessage: the receiver's last two digits decide.

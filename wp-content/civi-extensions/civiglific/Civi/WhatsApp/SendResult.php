@@ -56,7 +56,7 @@ final class SendResult {
    * Meant to go and didn't.
    *
    * @param string $failure
-   *   One of NO_PHONE, INVALID_PHONE, GLIFIC_REJECTED.
+   *   One of NO_PHONE, INVALID_PHONE, GLIFIC_REJECTED, UNCONFIRMED.
    * @param string|null $glificMessage
    *   Glific's own words, when it gave any.
    */

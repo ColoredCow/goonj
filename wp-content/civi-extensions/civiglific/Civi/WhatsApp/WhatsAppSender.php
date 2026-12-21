@@ -87,6 +87,12 @@ class WhatsAppSender {
 
     $glificContactId = $this->client->getContactIdByPhone($phone);
     if (!$glificContactId) {
+      // A lookup that failed isn't "no such contact": creating the contact
+      // would then be refused as "phone already taken" for a good number.
+      $lookupErrors = $this->client->getLastErrors();
+      if ($lookupErrors) {
+        return SendResult::failed(SendResult::GLIFIC_REJECTED, $this->join($lookupErrors));
+      }
       $glificContactId = $this->client->createContact($contactName, $phone);
       $errors = $this->client->getLastErrors();
       if (in_array('phone', array_column($errors, 'key'), TRUE)) {
