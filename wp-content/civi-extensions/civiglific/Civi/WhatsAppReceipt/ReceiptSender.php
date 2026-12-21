@@ -7,6 +7,7 @@ use Civi\CollectionCampService;
 use Civi\Api4\Contribution;
 use Civi\WhatsApp\SendResult;
 use Civi\WhatsApp\WhatsAppSender;
+use CRM\Civiglific\GlificClient;
 
 /**
  * Sends one contribution's receipt on WhatsApp, for the single send from the
@@ -114,7 +115,7 @@ class ReceiptSender {
       $detail = $e->getMessage();
       \Civi::log()->error('[WhatsAppReceipt] contribution {id}: {message}', [
         'id' => $contributionId,
-        'message' => $e->getMessage(),
+        'message' => GlificClient::hideNumbers($e->getMessage()),
         'exception' => $e,
       ]);
     }
@@ -122,6 +123,8 @@ class ReceiptSender {
       self::release($lock);
       unset(self::$handling[$contributionId]);
     }
+    // The detail is kept (a run's record, the log): never with a phone number in it.
+    $detail = GlificClient::hideNumbers($detail);
 
     $result = [
       'id' => $contributionId,

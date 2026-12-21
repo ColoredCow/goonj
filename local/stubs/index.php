@@ -18,6 +18,7 @@ if (!getenv('GOONJ_LOCAL')) {
  *   ends 98                createAndSendMessage: waits 3 s, then accepts
  *   ends 97                createAndSendMessage: HTTP 500
  *   ends 96                createAndSendMessage: top-level GraphQL errors, no data
+ *   ends 95                createAndSendMessage: refused, with an error that quotes the number
  *   the file refuse-login  login and renewal answer an error and no token
  * A contact's id is its phone number, so a send can be matched to a number.
  */
@@ -70,6 +71,10 @@ if (str_ends_with($path, '/glific/api/') || str_ends_with($path, '/glific/api'))
     if (str_ends_with($receiver, '97')) {
       http_response_code(500);
       echo json_encode(['error' => 'Internal server error (stand-in)']);
+      return;
+    }
+    if (str_ends_with($receiver, '95')) {
+      echo json_encode(['data' => ['createAndSendMessage' => ['message' => NULL, 'errors' => [['key' => 'message', 'message' => "Contact +$receiver can't receive this message (stand-in)"]]]]]);
       return;
     }
     if (str_ends_with($receiver, '96')) {
