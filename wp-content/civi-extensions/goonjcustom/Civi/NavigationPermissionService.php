@@ -23,7 +23,22 @@ class NavigationPermissionService extends AutoSubscriber {
         ['hideDownloadSpreadsheet'],
         ['hideDashlets'],
       ],
+      '&hook_civicrm_alterBundle' => ['addQuickSearchBlankEnterGuard'],
     ];
+  }
+
+  /**
+   * Loads js/quicksearch-blank-enter.js on every page that shows the CiviCRM
+   * menubar, so Enter in an empty or spaces-only contact search does nothing.
+   */
+  public function addQuickSearchBlankEnterGuard(\CRM_Core_Resources_Bundle $bundle) {
+    if ($bundle->name !== 'coreResources' || !$bundle->get('civicrm:js/crm.menubar.js')) {
+      return;
+    }
+    $bundle->addScriptFile('goonjcustom', 'js/quicksearch-blank-enter.js', [
+      'weight' => 1000,
+      'translate' => FALSE,
+    ]);
   }
 
   /**
@@ -106,7 +121,7 @@ class NavigationPermissionService extends AutoSubscriber {
     if ($isAdmin) {
       return;
     }
-    $rolesWithHiddenSearch = ['communications_team', 'mmt', 'mmt_and_accounts_chapter_team', 'njpc_ho_team', 's2s_ho_team', 'project_team_ho', 'sanjha_team'];
+    $rolesWithHiddenSearch = ['communications_team', 'mmt', 'njpc_ho_team', 's2s_ho_team', 'project_team_ho', 'sanjha_team'];
     foreach ($rolesWithHiddenSearch as $role) {
       if (\CRM_Core_Permission::check($role)) {
         \CRM_Core_Resources::singleton()->addStyle("
@@ -339,6 +354,7 @@ class NavigationPermissionService extends AutoSubscriber {
           'S2S Institution Dropping Center',
           'NJPC Individual Goonj Activities',
           'S2S Institution Goonj Activities',
+          'Chapter Backend Report',
         ],
       ],
       'communications_team' => [
