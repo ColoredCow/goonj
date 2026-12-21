@@ -12,6 +12,16 @@ if ! compose exec -T web true 2>/dev/null; then
   echo "The local copy isn't running. Start it with bin/local-up."
   exit 1
 fi
+# local/docker-compose.yml names its project goonj-local, so from a second
+# checkout the commands above reach the first checkout's copy, and the checks
+# would run on that code. Stop unless the running copy mounts this checkout.
+here=$(pwd -P)
+mounted=$(docker inspect "$(compose ps -q web)" --format '{{range .Mounts}}{{if eq .Destination "/var/www/html"}}{{.Source}}{{end}}{{end}}')
+if [ "$mounted" != "$here" ]; then
+  echo "The running local copy is of another checkout: ${mounted:-unknown}, not $here."
+  echo "Run the checks from that checkout, or set COMPOSE_PROJECT_NAME to the project of this checkout's copy."
+  exit 1
+fi
 [ $# -gt 0 ] || set -- local/checks
 
 files=()
