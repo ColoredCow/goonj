@@ -2,6 +2,7 @@
 
 namespace Civi\WhatsAppReceipt;
 
+use Civi\Api4\CustomField;
 use Civi\CollectionCampService;
 use Civi\Api4\Contribution;
 use Civi\WhatsApp\SendResult;
@@ -49,6 +50,13 @@ class ReceiptSender {
    * @var array
    */
   protected static $handling = [];
+
+  /**
+   * The table and column of Is WhatsApp Message Send, once looked up.
+   *
+   * @var array
+   */
+  protected static $tickColumn;
 
   /**
    * Whether this request is sending this contribution's receipt right now.
@@ -197,7 +205,28 @@ class ReceiptSender {
     if (!$row) {
       throw new \CRM_Core_Exception("Contribution $contributionId not found");
     }
+    // Inside a save's transaction a plain read keeps the view the transaction
+    // first had: a tick that a bulk run committed since then, just before it
+    // let go of the lock, isn't seen. A locking read gives the latest saved
+    // value, so a receipt the run just sent isn't sent again.
+    $row['is_sent'] = $row['is_sent'] || self::tickedNow($contributionId);
     return $row;
+  }
+
+  /**
+   * Whether the contribution is ticked as sent, as last saved by anyone.
+   */
+  protected static function tickedNow(int $contributionId): bool {
+    if (!isset(self::$tickColumn)) {
+      $field = CustomField::get(FALSE)
+        ->addSelect('column_name', 'custom_group_id.table_name')
+        ->addWhere('custom_group_id.name', '=', 'Contribution_Details')
+        ->addWhere('name', '=', 'Is_WhatsApp_Message_Send')
+        ->execute()->single();
+      self::$tickColumn = [$field['custom_group_id.table_name'], $field['column_name']];
+    }
+    [$table, $column] = self::$tickColumn;
+    return (bool) \CRM_Core_DAO::singleValueQuery("SELECT `$column` FROM `$table` WHERE entity_id = %1 LOCK IN SHARE MODE", [1 => [$contributionId, 'Integer']]);
   }
 
   /**

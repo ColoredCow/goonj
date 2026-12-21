@@ -25,14 +25,29 @@ class GlificClient {
   protected $lastErrors = [];
 
   /**
+   * Time limits for every call to Glific, in seconds: connecting, and the
+   * whole call. A call that hangs gives up, so it can't hold the background
+   * worker. BulkRun::LEASE_SECONDS is sized from them.
+   */
+  const CONNECT_TIMEOUT = 10;
+  const TIMEOUT = 30;
+
+  /**
    * The error key for a call that got no clear answer: a timeout, a dropped
    * connection, an error from Glific's server. Glific may have acted on it.
    */
   const NO_ANSWER = 'no_answer';
 
+  /**
+   * An HTTP client for Glific, with the time limits. Every call to Glific
+   * (queries, the login and the token renewal) goes through one of these.
+   */
+  public static function http(): Client {
+    return new Client(['connect_timeout' => self::CONNECT_TIMEOUT, 'timeout' => self::TIMEOUT]);
+  }
+
   public function __construct() {
-    // A call that hangs gives up, so it can't hold the background worker.
-    $this->client = new Client(['connect_timeout' => 10, 'timeout' => 30]);
+    $this->client = self::http();
     // The token is fetched on the first Glific call, so a run with nothing
     // to send never contacts Glific.
     $this->token = NULL;
@@ -169,7 +184,8 @@ class GlificClient {
     $variables = ['phone' => $phone, 'name' => $name];
     $response = $this->query($query, $variables);
     if (!empty($response['data']['optinContact']['errors'])) {
-      \Civi::log()->error("Glific opt-in error for {$phone}: " . json_encode($response['data']['optinContact']['errors']));
+      // The last four digits only, as every WhatsApp log line: no phone numbers in the log.
+      \Civi::log()->error('Glific opt-in error for …' . substr((string) $phone, -4) . ': ' . json_encode($response['data']['optinContact']['errors']));
       $this->addErrors($response['data']['optinContact']['errors'], 'optinContact');
     }
     return $response['data']['optinContact']['contact']['id'] ?? NULL;

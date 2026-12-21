@@ -37,11 +37,16 @@ class BulkRun implements UserJobInterface {
   const DETAIL_LENGTH = 150;
 
   /**
-   * How long an item is reserved for its worker. An item whose worker stopped
-   * holds up the rest of the run this long at most; it is then dropped and
-   * shows as not reached.
+   * How long an item is reserved for its worker: longer than one receipt can
+   * take at worst, so no other worker takes it while it is still being sent.
+   * At worst: the contribution's lock wait (ReceiptSender::LOCK_TIMEOUT, 60 s),
+   * ten Glific calls at their limit (GlificClient::CONNECT_TIMEOUT + TIMEOUT,
+   * 40 s each: renewal and login, five for a new contact's message, then a
+   * renewal, login and retry after a 401) and up to a minute for the PDF:
+   * 520 s. An item whose worker stopped holds up the rest of the run this long
+   * at most; it is then dropped and shows as not reached.
    */
-  const LEASE_SECONDS = 300;
+  const LEASE_SECONDS = 600;
 
   const PENDING = '-';
 
