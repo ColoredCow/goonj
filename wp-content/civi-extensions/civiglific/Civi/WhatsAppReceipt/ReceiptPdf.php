@@ -14,7 +14,8 @@ class ReceiptPdf {
    * Render a contribution's receipt as a PDF, save it, and return its address.
    *
    * Rendering the receipt sets the contribution's receipt date when it is empty,
-   * as an emailed receipt does.
+   * as an emailed receipt does. Each PDF gets a new random name, so its address
+   * can't be guessed from the contribution.
    *
    * @param int $contributionId
    * @param array $row
@@ -73,7 +74,7 @@ class ReceiptPdf {
       $messages[] = "<html><body><h3>Contribution Receipt</h3><p>Contribution ID: {$contributionId}</p></body></html>";
     }
 
-    $fileNameForPdf = "receipt_{$contributionId}.pdf";
+    $fileNameForPdf = 'receipt_' . self::randomDigits(32) . '.pdf';
     $pdfBinary = \CRM_Utils_PDF_Utils::html2pdf($messages, $fileNameForPdf, TRUE, $pdfFormatId);
     if (empty($pdfBinary)) {
       throw new \Exception("PDF generation failed for contribution {$contributionId}");
@@ -94,6 +95,19 @@ class ReceiptPdf {
 
     $baseUrl = rtrim(\CRM_Core_Config::singleton()->userFrameworkBaseURL, '/');
     return $baseUrl . CIVICRM_SAVED_PDF_PATH . $fileNameForPdf;
+  }
+
+  /**
+   * A string of random digits, for a PDF's name.
+   *
+   * Digits only: the servers' clean-up deletes only receipt_<digits>.pdf.
+   */
+  private static function randomDigits(int $length): string {
+    $digits = '';
+    for ($i = 0; $i < $length; $i++) {
+      $digits .= random_int(0, 9);
+    }
+    return $digits;
   }
 
 }

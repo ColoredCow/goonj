@@ -39,7 +39,8 @@ function check_export(mixed $value): string {
 function check_fixtures(): object {
   static $made;
   if (!$made) {
-    $made = (object) ['contacts' => [], 'contributions' => [], 'files' => [], 'cleanups' => []];
+    // The receipt PDFs already there, so the ones this run saves can be told apart.
+    $made = (object) ['contacts' => [], 'contributions' => [], 'files' => [], 'cleanups' => [], 'receipts' => receipt_files()];
     register_shutdown_function('check_cleanup');
   }
   return $made;
@@ -72,8 +73,8 @@ function check_cleanup(): void {
     fwrite(STDERR, 'Fixture clean-up failed: ' . $e->getMessage() . "\n");
     exit(1);
   }
-  foreach ($made->contributions as $id) {
-    $made->files[] = rtrim(WP_CONTENT_DIR, '/') . CIVICRM_PERSIST_PDF_PATH . "receipt_{$id}.pdf";
+  foreach (array_diff(receipt_files(), $made->receipts) as $file) {
+    $made->files[] = $file;
   }
   foreach ($made->files as $file) {
     if (is_file($file)) {
@@ -356,4 +357,63 @@ function whatsapp_sent_column(): array {
     ->addWhere('name', '=', 'Is_WhatsApp_Message_Send')
     ->execute()->single();
   return [$field['custom_group_id.table_name'], $field['column_name']];
+}
+
+/**
+ * The receipt PDFs in the receipts folder.
+ */
+function receipt_files(): array {
+  return glob(rtrim(WP_CONTENT_DIR, '/') . CIVICRM_PERSIST_PDF_PATH . 'receipt_*.pdf') ?: [];
+}
+
+/**
+ * The text of the receipt PDF a document address points to, read from the
+ * receipts folder: what dompdf writes, each page's compressed content with its
+ * strings in UTF-16. Pieces are joined as they are, so a check looks for a
+ * value, not for a sentence.
+ */
+function receipt_pdf_text(string $url): string {
+  $file = rtrim(WP_CONTENT_DIR, '/') . CIVICRM_PERSIST_PDF_PATH . basename((string) parse_url($url, PHP_URL_PATH));
+  check(is_file($file), "the PDF is saved: $file");
+  $pdf = file_get_contents($file);
+  $escapes = ['n' => "\n", 'r' => "\r", 't' => "\t", 'b' => "\x08", 'f' => "\x0C"];
+  $text = '';
+  $offset = 0;
+  while (preg_match('/\/Length (\d+)[^>]*>>\s*stream\r?\n/', $pdf, $m, PREG_OFFSET_CAPTURE, $offset)) {
+    $start = $m[0][1] + strlen($m[0][0]);
+    $offset = $start + (int) $m[1][0];
+    $content = @zlib_decode(substr($pdf, $start, (int) $m[1][0]));
+    if ($content === FALSE || !preg_match_all('/\[(.*?)\]\s*TJ/s', $content, $arrays)) {
+      continue;
+    }
+    foreach ($arrays[1] as $array) {
+      preg_match_all('/\(((?:\\\\.|[^\\\\)])*)\)/s', $array, $strings);
+      foreach ($strings[1] as $string) {
+        $bytes = preg_replace_callback('/\\\\([0-7]{1,3}|.)/s', fn($e) => ctype_digit($e[1]) ? chr(octdec($e[1])) : ($escapes[$e[1]] ?? $e[1]), $string);
+        $text .= mb_convert_encoding($bytes, 'UTF-8', 'UTF-16BE');
+      }
+    }
+  }
+  return $text;
+}
+
+/**
+ * The document each receiver was sent since $offset: receiver id => the address
+ * Glific was given. A message's document is the one uploaded just before it.
+ */
+function stub_documents_sent_since(int $offset): array {
+  $sent = [];
+  $document = NULL;
+  foreach (stub_calls_since($offset) as $call) {
+    $query = is_array($call['body'] ?? NULL) ? ($call['body']['query'] ?? '') : '';
+    $input = $call['body']['variables']['input'] ?? [];
+    if (preg_match('/\bcreateMessageMedia\s*\(/', $query)) {
+      $document = $input['url'] ?? NULL;
+    }
+    elseif (preg_match('/\bcreateAndSendMessage\s*\(/', $query)) {
+      $sent[$input['receiverId'] ?? ''] = $document;
+      $document = NULL;
+    }
+  }
+  return $sent;
 }
