@@ -2,8 +2,6 @@
 
 namespace CRM\Civiglific;
 
-use GuzzleHttp\Client;
-
 /**
  *
  */
@@ -61,7 +59,7 @@ class GlificHelper {
     ];
 
     try {
-      $client = new Client();
+      $client = GlificClient::http();
       $response = $client->post($url, [
         'headers' => ['Content-Type' => 'application/json'],
         'json' => $data,
@@ -108,7 +106,7 @@ class GlificHelper {
     $url = rtrim(CIVICRM_GLIFIC_API_BASE_URL, '/') . '/api/v1/session/renew';
 
     try {
-      $client = new Client();
+      $client = GlificClient::http();
       $response = $client->post($url, [
         'headers' => [
           'Content-Type' => 'application/json',

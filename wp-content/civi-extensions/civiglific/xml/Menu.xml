@@ -7,4 +7,10 @@
     <access_callback>1</access_callback>
     <is_public>true</is_public>
   </item>
+  <item>
+    <path>civicrm/whatsapp-receipts/run</path>
+    <page_callback>CRM_Civiglific_Page_WhatsAppReceiptRun</page_callback>
+    <title>WhatsApp receipt runs</title>
+    <access_arguments>send whatsapp receipts in bulk</access_arguments>
+  </item>
 </menu>
