@@ -226,6 +226,7 @@ class NavigationPermissionService extends AutoSubscriber {
           'MMT - Offices',
           'MMT - Urban Visits',
           'My Office',
+          'Search',
           'Project HO Institutes',
           'Sanjha Institute List',
         ],
